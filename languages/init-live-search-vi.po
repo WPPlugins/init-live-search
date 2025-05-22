@@ -1,0 +1,124 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Init Live Search 1.0\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "A fast, lightweight, and smart live search modal built with Vanilla JS and powered by the WordPress REST API."
+msgstr "Một hộp tìm kiếm nhanh, nhẹ và thông minh, được xây dựng bằng JavaScript thuần và sử dụng REST API của WordPress."
+
+msgid "Init Live Search Settings"
+msgstr "Cài đặt Init Live Search"
+
+msgid "Type to search..."
+msgstr "Nhập từ khóa để tìm kiếm..."
+
+msgid "Loading..."
+msgstr "Đang tìm kiếm..."
+
+msgid "No results found."
+msgstr "Không tìm thấy kết quả phù hợp."
+
+msgid "Error loading results."
+msgstr "Có lỗi xảy ra khi tải kết quả."
+
+msgid "All"
+msgstr "Tất cả"
+
+msgid "Post Types to Include"
+msgstr "Loại bài viết cần tìm"
+
+msgid "Quick open modal triggers"
+msgstr "Kích hoạt mở nhanh hộp tìm kiếm"
+
+msgid "Enable fast access to the search modal using simple actions."
+msgstr "Cho phép mở nhanh hộp tìm kiếm bằng các thao tác đơn giản."
+
+msgid "Triggers:"
+msgstr "Cách kích hoạt:"
+
+msgid "Click anywhere on the page 3 times within 0.5 seconds"
+msgstr "Nhấn chuột 3 lần liên tiếp trong vòng 0.5 giây trên trang"
+
+msgid "Or press Ctrl + / (or Cmd + / on Mac)"
+msgstr "Hoặc nhấn Ctrl + / (hoặc Cmd + / trên Mac)"
+
+msgid "Debounce Time (ms)"
+msgstr "Thời gian trễ (ms)"
+
+msgid "Max Results"
+msgstr "Số kết quả tối đa"
+
+msgid "Search Mode"
+msgstr "Chế độ tìm kiếm"
+
+msgid "Title Only"
+msgstr "Chỉ tiêu đề"
+
+msgid "Title and Excerpt"
+msgstr "Tiêu đề và trích đoạn"
+
+msgid "Title, Excerpt and Content"
+msgstr "Tiêu đề, trích đoạn và nội dung"
+
+msgid "Enable fallback matching?"
+msgstr "Bật fallback khi không đủ kết quả?"
+
+msgid "Try trimming or using bigrams if not enough results are found."
+msgstr "Cố gắng cắt ngắn hoặc dùng bigram nếu không tìm thấy đủ kết quả."
+
+msgid "Enqueue default CSS?"
+msgstr "Tải file CSS mặc định?"
+
+msgid "Load the built-in style.css file on the front-end."
+msgstr "Tự động tải file style.css mặc định trên giao diện người dùng."
+
+msgid "Cache results in localStorage?"
+msgstr "Lưu kết quả vào localStorage?"
+
+msgid "Enable caching search results in localStorage to improve performance and reduce repeated requests."
+msgstr "Bật lưu kết quả tìm kiếm vào localStorage để tăng hiệu suất và giảm các yêu cầu lặp lại."
+
+msgid "Default UTM Parameter"
+msgstr "Tham số UTM mặc định"
+
+msgid "Optional. Set a default UTM parameter to include in search-related requests. Example: utm_source=search&utm_medium=plugin"
+msgstr "Không bắt buộc. Thiết lập tham số UTM mặc định được thêm vào các yêu cầu tìm kiếm. Ví dụ: utm_source=search&utm_medium=plugin"
+
+msgid "Suggested Keywords"
+msgstr "Từ khóa gợi ý"
+
+msgid "Generate Automatically"
+msgstr "Tạo tự động"
+
+msgid "Enter default search keywords for suggestions, separated by commas. You can also auto-generate."
+msgstr "Nhập từ khóa tìm kiếm mặc định, cách nhau bằng dấu phẩy. Bạn cũng có thể tạo tự động."
+
+msgid "Loading..."
+msgstr "Đang tải..."
+
+msgid "Failed to generate keywords"
+msgstr "Không thể tạo từ khóa"
+
+msgid "Usage Instructions"
+msgstr "Hướng dẫn sử dụng"
+
+msgid "You can change the theme using one of these two ways:"
+msgstr "Bạn có thể thay đổi giao diện bằng một trong hai cách sau:"
+
+msgid "Add the dark class to the modal container:"
+msgstr "Thêm lớp dark vào phần tử modal:"
+
+msgid "Or set the theme using a global config before the plugin initializes:"
+msgstr "Hoặc thiết lập giao diện bằng cấu hình toàn cục trước khi plugin khởi tạo:"
+
+msgid "Other values:"
+msgstr "Các giá trị khác:"
+
+msgid "light"
+msgstr "sáng"
+
+msgid "auto (default)"
+msgstr "tự động (mặc định)"
