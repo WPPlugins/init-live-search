@@ -6,7 +6,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     btn.addEventListener('click', function () {
         btn.disabled = true;
-        btn.textContent = 'Loading...';
 
         fetch(ajaxurl + '?action=init_plugin_suite_live_search_generate_keywords')
             .then(response => response.json())
@@ -22,7 +21,6 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .finally(() => {
                 btn.disabled = false;
-                btn.textContent = 'Generate Automatically';
             });
     });
 });

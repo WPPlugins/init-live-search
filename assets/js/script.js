@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SpeechRecognition) {
+        if (SpeechRecognition && InitPluginSuiteLiveSearch.enable_voice) {
             const voiceBtn = document.createElement('button');
             voiceBtn.className = 'ils-voice';
             voiceBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 1920 1920" fill="currentColor"><path d="M960.3 96.8a339 339 0 0 0-338.8 338.9v484c0 187 152 339 338.8 339s338.9-152 338.9-339v-484c0-186.9-152-338.9-338.9-338.9M427.8 710v233.4c0 293.6 239 532.5 532.5 532.5 293.6 0 532.5-239 532.5-532.5V710h96.8v233.4a630 630 0 0 1-580.9 627.5v252.3h242v96.8H670v-96.8h242v-252.3a630 630 0 0 1-581-627.5V710zM960.3 0A436 436 0 0 1 1396 435.7v484a436 436 0 0 1-435.7 435.7 436 436 0 0 1-435.7-435.6V435.7A436 436 0 0 1 960.3 0" fill-rule="evenodd"/></svg>';
@@ -246,10 +246,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (cmd === 'help') {
             const helpList = Object.entries(InitPluginSuiteLiveSearch.commands || {}).map(([key, val]) => {
-                return `<li><code>/${key}</code> – ${val}</li>`;
+                return `<li><code class="ils-command">/${key}</code> – ${val}</li>`;
             }).join('');
-            const helpMessage = `<p><strong>Supported Commands:</strong></p><ul>${helpList}</ul>`;
+            const helpMessage = `<p><strong>${InitPluginSuiteLiveSearch.i18n.supported_commands}</strong></p><ul>${helpList}</ul>`;
             showMessage(helpMessage);
+
+            modal.addEventListener('click', function (e) {
+                const code = e.target.closest('.ils-command');
+                if (code) {
+                    const command = code.textContent.trim();
+                    inputSearch.value = command + ' ';
+                    inputSearch.dispatchEvent(new Event('input'));
+                    inputSearch.focus();
+                    handleSearch();
+                }
+            });
+
             return true;
         }
 
@@ -356,6 +368,141 @@ document.addEventListener('DOMContentLoaded', function () {
                     } else {
                         showMessage(InitPluginSuiteLiveSearch.i18n.error);
                     }
+                });
+
+            return true;
+        }
+
+        if (cmd === 'related') {
+            const pageTitle = document.title.trim();
+            if (!pageTitle) {
+                showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                return true;
+            }
+
+            const cacheKey = `ils-cache-related-${pageTitle}`;
+            if (InitPluginSuiteLiveSearch.use_cache) {
+                const cached = localStorage.getItem(cacheKey);
+                if (cached) {
+                    try {
+                        renderResults(JSON.parse(cached));
+                        return true;
+                    } catch (e) {
+                        localStorage.removeItem(cacheKey);
+                    }
+                }
+            }
+
+            const endpoint = `${InitPluginSuiteLiveSearch.api.replace('/search', '/related')}?title=${encodeURIComponent(document.title)}&exclude=${InitPluginSuiteLiveSearch.post_id || 0}`;
+            fetch(endpoint)
+                .then(res => res.json())
+                .then(data => {
+                    if (!Array.isArray(data) || data.length === 0) {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                        return;
+                    }
+
+                    if (InitPluginSuiteLiveSearch.use_cache) {
+                        localStorage.setItem(cacheKey, JSON.stringify(data));
+                    }
+
+                    renderResults(data);
+                })
+                .catch(() => {
+                    showMessage(InitPluginSuiteLiveSearch.i18n.error);
+                });
+
+            return true;
+        }
+
+        if (cmd === 'read') {
+            const prefix = 'init_rp_';
+            const keys = Object.keys(localStorage)
+                .filter(k => k.startsWith(prefix))
+                .reverse()
+                .slice(0, 10);
+
+            if (!keys.length) {
+                showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                return true;
+            }
+
+            const postIds = keys
+                .map(k => parseInt(k.replace(prefix, ''), 10))
+                .filter(id => id > 0);
+
+            if (!postIds.length) {
+                showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                return true;
+            }
+
+            const endpoint = InitPluginSuiteLiveSearch.api.replace('/search', '/read');
+            fetch(endpoint + '?ids=' + postIds.join(','))
+                .then(res => res.json())
+                .then(data => {
+                    if (!Array.isArray(data) || data.length === 0) {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                        return;
+                    }
+                    renderResults(data);
+                })
+                .catch(() => {
+                    showMessage(InitPluginSuiteLiveSearch.i18n.error);
+                });
+
+            return true;
+        }
+
+        if (cmd === 'random') {
+            const endpoint = InitPluginSuiteLiveSearch.api.replace('/search', '/random');
+            fetch(endpoint)
+                .then(res => res.json())
+                .then(post => {
+                    if (post && post.url) {
+                        window.location.href = post.url;
+                    } else {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                    }
+                })
+                .catch(() => {
+                    showMessage(InitPluginSuiteLiveSearch.i18n.error);
+                });
+            return true;
+        }
+
+        if (cmd === 'categories' || cmd === 'tags') {
+            const taxonomy = cmd === 'categories' ? 'category' : 'post_tag';
+            const endpoint = InitPluginSuiteLiveSearch.api.replace('/search', '/taxonomies?taxonomy=' + taxonomy);
+
+            fetch(endpoint)
+                .then(res => res.json())
+                .then(data => {
+                    if (!Array.isArray(data) || data.length === 0) {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                        return;
+                    }
+
+                    const suggestionBox = document.querySelector('.ils-suggestions');
+                    if (suggestionBox) suggestionBox.innerHTML = '';
+
+                    const fragment = document.createDocumentFragment();
+                    data.forEach(item => {
+                        const pill = document.createElement('a');
+                        pill.href = item.url;
+                        pill.className = 'ils-suggest-pill';
+                        pill.textContent = item.name;
+                        pill.title = `${item.name} (${item.count})`;
+                        fragment.appendChild(pill);
+                    });
+
+                    if (suggestionBox) {
+                        suggestionBox.appendChild(fragment);
+                        resultsContainer.innerHTML = '';
+                        suggestionBox.style.display = 'flex';
+                    }
+                })
+                .catch(() => {
+                    showMessage(InitPluginSuiteLiveSearch.i18n.error);
                 });
 
             return true;

@@ -14,13 +14,13 @@ add_action('admin_menu', function () {
 add_action('admin_init', function () {
     register_setting(
         'init_plugin_suite_live_search_settings_group',
-        'init_plugin_suite_live_search_settings',
+        INIT_PLUGIN_SUITE_LS_OPTION,
         'init_plugin_suite_live_search_sanitize_settings'
     );
 });
 
 function init_plugin_suite_live_search_render_settings_page() {
-    $options = get_option('init_plugin_suite_live_search_settings', []);
+    $options = get_option(INIT_PLUGIN_SUITE_LS_OPTION, []);
     $post_types = get_post_types(['public' => true], 'objects');
     ?>
     <div class="wrap">
@@ -63,13 +63,14 @@ function init_plugin_suite_live_search_render_settings_page() {
                 <tr>
                     <th scope="row"><?php esc_html_e('Debounce Time (ms)', 'init-live-search'); ?></th>
                     <td>
-                        <input type="number" name="init_plugin_suite_live_search_settings[debounce]" min="100" value="<?php echo esc_attr($options['debounce'] ?? 500); ?>">
+                        <input type="number" name="init_plugin_suite_live_search_settings[debounce]" min="100" max="3000" value="<?php echo esc_attr($options['debounce'] ?? 500); ?>">
                     </td>
                 </tr>
                 <tr>
                     <th scope="row"><?php esc_html_e('Max Results', 'init-live-search'); ?></th>
                     <td>
                         <input type="number" name="init_plugin_suite_live_search_settings[max_results]" min="1" max="100" value="<?php echo esc_attr($options['max_results'] ?? 10); ?>">
+                        <p class="description"><?php esc_html_e('Maximum number of results to display in the modal.', 'init-live-search'); ?></p>
                     </td>
                 </tr>
                 <tr>
@@ -117,6 +118,15 @@ function init_plugin_suite_live_search_render_settings_page() {
                     </td>
                 </tr>
                 <tr>
+                    <th scope="row"><?php esc_html_e('Enable Voice Input?', 'init-live-search'); ?></th>
+                    <td>
+                        <label>
+                            <input type="checkbox" name="init_plugin_suite_live_search_settings[enable_voice]" value="1" <?php checked(!isset($options['enable_voice']) || $options['enable_voice']); ?>>
+                            <?php esc_html_e('Enable microphone input using the SpeechRecognition API (if supported)', 'init-live-search'); ?>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
                     <th scope="row"><?php esc_html_e('Default UTM Parameter', 'init-live-search'); ?></th>
                     <td>
                         <input type="text" name="init_plugin_suite_live_search_settings[default_utm]" value="<?php echo esc_attr($options['default_utm'] ?? ''); ?>" class="regular-text">
@@ -159,18 +169,22 @@ function init_plugin_suite_live_search_render_settings_page() {
 
 function init_plugin_suite_live_search_sanitize_settings($input) {
     $output = [];
-    $output['post_types']           = array_map('sanitize_key', $input['post_types'] ?? ['post']);
-    $output['debounce']             = max(100, absint($input['debounce'] ?? 500));
+    $output['post_types'] = array_map('sanitize_key', $input['post_types'] ?? ['post']);
+    if (empty($output['post_types'])) {
+        $output['post_types'] = ['post'];
+    }
+    $output['debounce'] = max(100, min(3000, absint($input['debounce'] ?? 500)));
     $output['trigger_triple_click'] = !empty($input['trigger_triple_click']) ? '1' : '0';
-    $output['trigger_ctrl_slash']   = !empty($input['trigger_ctrl_slash']) ? '1' : '0';
-    $output['trigger_input_focus']  = !empty($input['trigger_input_focus']) ? '1' : '0';
-    $output['max_results']          = min(100, max(1, absint($input['max_results'] ?? 10)));
-    $output['search_mode']          = in_array($input['search_mode'], ['title', 'title_excerpt', 'title_content']) ? $input['search_mode'] : 'title_content';
-    $output['enable_fallback']      = !empty($input['enable_fallback']) ? '1' : '0';
-    $output['enqueue_css']          = !empty($input['enqueue_css']) ? '1' : '0';
-    $output['use_cache']            = !empty($input['use_cache']) ? '1' : '0';
-    $output['default_utm']          = sanitize_text_field($input['default_utm'] ?? '');
-    $output['suggested_keywords']   = sanitize_text_field($input['suggested_keywords'] ?? '');
+    $output['trigger_ctrl_slash'] = !empty($input['trigger_ctrl_slash']) ? '1' : '0';
+    $output['trigger_input_focus'] = !empty($input['trigger_input_focus']) ? '1' : '0';
+    $output['max_results'] = min(100, max(1, absint($input['max_results'] ?? 10)));
+    $output['search_mode'] = in_array($input['search_mode'], ['title', 'title_excerpt', 'title_content']) ? $input['search_mode'] : 'title_content';
+    $output['enable_fallback'] = !empty($input['enable_fallback']) ? '1' : '0';
+    $output['enqueue_css'] = !empty($input['enqueue_css']) ? '1' : '0';
+    $output['use_cache'] = !empty($input['use_cache']) ? '1' : '0';
+    $output['enable_voice'] = !empty($input['enable_voice']) ? '1' : '0';
+    $output['default_utm'] = sanitize_text_field($input['default_utm'] ?? '');
+    $output['suggested_keywords'] = sanitize_text_field($input['suggested_keywords'] ?? '');
     return $output;
 }
 
@@ -178,7 +192,7 @@ add_action('admin_enqueue_scripts', function ($hook_suffix) {
     if ($hook_suffix !== 'settings_page_init-live-search-settings') return;
     wp_enqueue_script(
         'init_plugin_suite_live_search_admin',
-        plugin_dir_url(__DIR__) . 'assets/js/admin.js',
+        INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'js/admin.js',
         [],
         '1.0',
         true

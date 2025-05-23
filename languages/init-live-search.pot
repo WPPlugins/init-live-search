@@ -167,3 +167,33 @@ msgstr ""
 
 msgid "Reset search field"
 msgstr ""
+
+msgid "Supported Commands:"
+msgstr ""
+
+msgid "Find posts related to current page title"
+msgstr ""
+
+msgid "Show posts you recently read (local only)"
+msgstr ""
+
+msgid "Open a random post"
+msgstr ""
+
+msgid "Show list of categories"
+msgstr ""
+
+msgid "Show list of tags"
+msgstr ""
+
+msgid "Enable Voice Input?"
+msgstr ""
+
+msgid "Enable microphone input using the SpeechRecognition API (if supported)"
+msgstr ""
+
+msgid "Maximum number of results to display in the modal."
+msgstr ""
+
+msgid "Filter by date (Y, Y/m, or Y/m/d)"
+msgstr ""

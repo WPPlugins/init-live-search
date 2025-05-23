@@ -167,3 +167,33 @@ msgstr "Xóa cache trình duyệt"
 
 msgid "Reset search field"
 msgstr "Đặt lại ô tìm kiếm"
+
+msgid "Supported Commands:"
+msgstr "Câu lệnh hỗ trợ:"
+
+msgid "Find posts related to current page title"
+msgstr "Tìm bài viết liên quan đến tiêu đề trang hiện tại"
+
+msgid "Show posts you recently read (local only)"
+msgstr "Hiển thị các bài bạn đã đọc gần đây (chỉ lưu cục bộ)"
+
+msgid "Open a random post"
+msgstr "Mở một bài viết ngẫu nhiên"
+
+msgid "Show list of categories"
+msgstr "Hiển thị danh sách chuyên mục"
+
+msgid "Show list of tags"
+msgstr "Hiển thị danh sách thẻ"
+
+msgid "Enable Voice Input?"
+msgstr "Bật nhập liệu bằng giọng nói?"
+
+msgid "Enable microphone input using the SpeechRecognition API (if supported)"
+msgstr "Bật nhập liệu bằng micro sử dụng SpeechRecognition API (nếu trình duyệt hỗ trợ)"
+
+msgid "Maximum number of results to display in the modal."
+msgstr "Số lượng kết quả tối đa hiển thị trong hộp tìm kiếm."
+
+msgid "Filter by date (Y, Y/m, or Y/m/d)"
+msgstr "Lọc theo ngày (Y, Y/m hoặc Y/m/d)"

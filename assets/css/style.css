@@ -115,6 +115,7 @@
     cursor: pointer;
     font-size: 14px;
     color: #111;
+    text-decoration: none;
     transition: all 0.2s ease;
 }
 .ils-suggestions .ils-suggest-pill:hover {
@@ -159,14 +160,18 @@
     list-style: none;
     padding-left: 0;
 }
-.ils-results .ils-message code {
+.ils-results .ils-message ul li {
+    margin-bottom: 5px;
+}
+.ils-results .ils-message code.ils-command {
     font-family: Consolas, monaco, monospace;
     font-size: 14px;
     color: #f0506e;
     padding: 2px 6px;
     background: #f8f8f8;
+    cursor: pointer;
 }
-#ils-modal.dark .ils-results .ils-message code {
+#ils-modal.dark .ils-results .ils-message code.ils-command {
     color: rgba(255,255,255,.7);
     background-color: rgba(255,255,255,.1);
 }

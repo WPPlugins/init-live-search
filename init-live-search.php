@@ -3,7 +3,7 @@
  * Plugin Name: Init Live Search
  * Plugin URI: https://inithtml.com/plugin/init-live-search/
  * Description: A fast, lightweight, and smart live search modal built with Vanilla JS and powered by the WordPress REST API.
- * Version: 1.4
+ * Version: 1.4.1
  * Author: Init HTML
  * Author URI: https://inithtml.com/
  * Text Domain: init-live-search
@@ -18,7 +18,7 @@
 defined('ABSPATH') || exit;
 
 // Main Constants
-define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.4');
+define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.4.1');
 define('INIT_PLUGIN_SUITE_LS_SLUG',           'init-live-search');
 define('INIT_PLUGIN_SUITE_LS_OPTION',         'init_plugin_suite_live_search_settings');
 define('INIT_PLUGIN_SUITE_LS_NAMESPACE',      'initlise/v1');
@@ -77,14 +77,19 @@ add_action('wp_enqueue_scripts', function () {
 
     // Localized strings for commands
     $commands = [
-        'recent'   => __('Show latest posts', 'init-live-search'),
-        'popular'  => __('Show popular posts (if available)', 'init-live-search'),
-        'category' => __('Filter by category', 'init-live-search'),
-        'tag'      => __('Filter by tag', 'init-live-search'),
-        'date'     => __('Filter by date (Y/m/d)', 'init-live-search'),
-        'id'       => __('Go to post by ID', 'init-live-search'),
-        'clear'    => __('Clear local cache', 'init-live-search'),
-        'reset'    => __('Reset search field', 'init-live-search'),
+        'recent'    => __('Show latest posts', 'init-live-search'),
+        'popular'   => __('Show popular posts (if available)', 'init-live-search'),
+        'related'   => __('Find posts related to current page title', 'init-live-search'),
+        'read'      => __('Show posts you recently read (local only)', 'init-live-search'),
+        'random'    => __('Open a random post', 'init-live-search'),
+        'category'  => __('Filter by category', 'init-live-search'),
+        'tag'       => __('Filter by tag', 'init-live-search'),
+        'categories'=> __('Show list of categories', 'init-live-search'),
+        'tags'      => __('Show list of tags', 'init-live-search'),
+        'date'      => __('Filter by date (Y, Y/m, or Y/m/d)', 'init-live-search'),
+        'id'        => __('Go to post by ID', 'init-live-search'),
+        'clear'     => __('Clear local cache', 'init-live-search'),
+        'reset'     => __('Reset search field', 'init-live-search'),
     ];
 
     // Final localization
@@ -94,17 +99,20 @@ add_action('wp_enqueue_scripts', function () {
         'nonce'       => wp_create_nonce('wp_rest'),
         'suggested'   => $suggested,
         'use_cache'   => !empty($options['use_cache']),
+        'enable_voice' => !empty($options['enable_voice']),
         'utm'         => isset($options['default_utm']) ? sanitize_text_field($options['default_utm']) : '',
         'trigger'     => $trigger,
+        'post_id'     => is_singular() ? get_the_ID() : 0,
         'default_thumb' => INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg',
         'i18n' => [
-            'placeholder' => __('Type to search...', 'init-live-search'),
-            'loading'     => __('Loading...', 'init-live-search'),
-            'no_results'  => __('No results found.', 'init-live-search'),
-            'error'       => __('Error loading results.', 'init-live-search'),
-            'all'         => __('All', 'init-live-search'),
-            'cache_cleared' => __('Cache cleared successfully.', 'init-live-search'),
-            'cache_failed'  => __('Failed to clear cache.', 'init-live-search'),
+            'placeholder'           => __('Type to search...', 'init-live-search'),
+            'loading'               => __('Loading...', 'init-live-search'),
+            'no_results'            => __('No results found.', 'init-live-search'),
+            'error'                 => __('Error loading results.', 'init-live-search'),
+            'all'                   => __('All', 'init-live-search'),
+            'cache_cleared'         => __('Cache cleared successfully.', 'init-live-search'),
+            'cache_failed'          => __('Failed to clear cache.', 'init-live-search'),
+            'supported_commands'    => __('Supported Commands:', 'init-live-search'),
             'popular_not_supported' => __('Popular feature is not supported. Please install Init View Count plugin.', 'init-live-search'),
         ],
         'commands' => $commands,
