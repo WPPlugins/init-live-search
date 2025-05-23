@@ -148,6 +148,28 @@
     background: var(--ils-bg, #1e1e1e);
     color: var(--ils-color, #eee);
 }
+.ils-results .ils-message {
+    padding: 20px;
+    font-size: 16px;
+}
+.ils-results .ils-message p:first-child {
+    margin-top: 0;
+}
+.ils-results .ils-message ul {
+    list-style: none;
+    padding-left: 0;
+}
+.ils-results .ils-message code {
+    font-family: Consolas, monaco, monospace;
+    font-size: 14px;
+    color: #f0506e;
+    padding: 2px 6px;
+    background: #f8f8f8;
+}
+#ils-modal.dark .ils-results .ils-message code {
+    color: rgba(255,255,255,.7);
+    background-color: rgba(255,255,255,.1);
+}
 
 /* Each result item */
 .ils-item {

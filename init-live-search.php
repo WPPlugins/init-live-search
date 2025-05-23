@@ -3,7 +3,7 @@
  * Plugin Name: Init Live Search
  * Plugin URI: https://inithtml.com/plugin/init-live-search/
  * Description: A fast, lightweight, and smart live search modal built with Vanilla JS and powered by the WordPress REST API.
- * Version: 1.3
+ * Version: 1.4
  * Author: Init HTML
  * Author URI: https://inithtml.com/
  * Text Domain: init-live-search
@@ -17,8 +17,8 @@
 
 defined('ABSPATH') || exit;
 
-// Main Constants (plugin-wide prefix)
-define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.3');
+// Main Constants
+define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.4');
 define('INIT_PLUGIN_SUITE_LS_SLUG',           'init-live-search');
 define('INIT_PLUGIN_SUITE_LS_OPTION',         'init_plugin_suite_live_search_settings');
 define('INIT_PLUGIN_SUITE_LS_NAMESPACE',      'initlise/v1');
@@ -34,6 +34,18 @@ define('INIT_PLUGIN_SUITE_LS_INCLUDES_PATH',  INIT_PLUGIN_SUITE_LS_PATH . 'inclu
 add_action('wp_enqueue_scripts', function () {
     $options = get_option(INIT_PLUGIN_SUITE_LS_OPTION, []);
 
+    $trigger = [
+        'triple_click' => !isset($options['trigger_triple_click']) || $options['trigger_triple_click'],
+        'ctrl_slash'   => !isset($options['trigger_ctrl_slash']) || $options['trigger_ctrl_slash'],
+        'input_focus'  => !isset($options['trigger_input_focus']) || $options['trigger_input_focus'],
+    ];
+
+    // If all triggers are disabled, do not enqueue
+    if (!$trigger['triple_click'] && !$trigger['ctrl_slash'] && !$trigger['input_focus']) {
+        return;
+    }
+
+    // Enqueue CSS
     if (!isset($options['enqueue_css']) || $options['enqueue_css']) {
         wp_enqueue_style(
             'init-plugin-suite-live-search-style',
@@ -43,6 +55,7 @@ add_action('wp_enqueue_scripts', function () {
         );
     }
 
+    // Enqueue JS
     wp_enqueue_script(
         'init-plugin-suite-live-search-script',
         INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'js/script.js',
@@ -51,14 +64,30 @@ add_action('wp_enqueue_scripts', function () {
         true
     );
 
+    // Debounce
     $debounce = !empty($options['debounce']) && is_numeric($options['debounce']) && $options['debounce'] > 0
         ? (int) $options['debounce']
         : 500;
+    $debounce = apply_filters('init_plugin_suite_live_search_debounce', $debounce);
 
+    // Suggested keywords
     $suggested = isset($options['suggested_keywords']) && is_string($options['suggested_keywords'])
-        ? array_values(array_filter(array_map('trim', explode(',', $options['suggested_keywords']))))
+        ? array_values(array_filter(array_map(fn($s) => trim(wp_strip_all_tags($s)), explode(',', $options['suggested_keywords']))))
         : [];
 
+    // Localized strings for commands
+    $commands = [
+        'recent'   => __('Show latest posts', 'init-live-search'),
+        'popular'  => __('Show popular posts (if available)', 'init-live-search'),
+        'category' => __('Filter by category', 'init-live-search'),
+        'tag'      => __('Filter by tag', 'init-live-search'),
+        'date'     => __('Filter by date (Y/m/d)', 'init-live-search'),
+        'id'       => __('Go to post by ID', 'init-live-search'),
+        'clear'    => __('Clear local cache', 'init-live-search'),
+        'reset'    => __('Reset search field', 'init-live-search'),
+    ];
+
+    // Final localization
     wp_localize_script('init-plugin-suite-live-search-script', 'InitPluginSuiteLiveSearch', [
         'api'         => esc_url_raw(rest_url(INIT_PLUGIN_SUITE_LS_NAMESPACE . '/search')),
         'debounce'    => $debounce,
@@ -66,29 +95,35 @@ add_action('wp_enqueue_scripts', function () {
         'suggested'   => $suggested,
         'use_cache'   => !empty($options['use_cache']),
         'utm'         => isset($options['default_utm']) ? sanitize_text_field($options['default_utm']) : '',
-        'quick_open'  => isset($options['quick_open']) ? (bool) $options['quick_open'] : true,
-        'i18n'        => [
+        'trigger'     => $trigger,
+        'default_thumb' => INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg',
+        'i18n' => [
             'placeholder' => __('Type to search...', 'init-live-search'),
             'loading'     => __('Loading...', 'init-live-search'),
             'no_results'  => __('No results found.', 'init-live-search'),
             'error'       => __('Error loading results.', 'init-live-search'),
             'all'         => __('All', 'init-live-search'),
+            'cache_cleared' => __('Cache cleared successfully.', 'init-live-search'),
+            'cache_failed'  => __('Failed to clear cache.', 'init-live-search'),
+            'popular_not_supported' => __('Popular feature is not supported. Please install Init View Count plugin.', 'init-live-search'),
         ],
+        'commands' => $commands,
     ]);
 });
 
-// Required Includes
-foreach (['rest-api.php', 'settings-page.php'] as $file) {
-    $path = INIT_PLUGIN_SUITE_LS_INCLUDES_PATH . $file;
-    if (file_exists($path)) {
-        require_once $path;
+// Includes
+if (is_dir(INIT_PLUGIN_SUITE_LS_INCLUDES_PATH)) {
+    foreach (['rest-api.php', 'settings-page.php'] as $file) {
+        $path = INIT_PLUGIN_SUITE_LS_INCLUDES_PATH . $file;
+        if (file_exists($path)) {
+            require_once $path;
+        }
     }
-}
 
-// Admin-Specific
-if (is_admin()) {
-    $file = INIT_PLUGIN_SUITE_LS_INCLUDES_PATH . 'ajax.php';
-    if (file_exists($file)) {
-        require_once $file;
+    if (is_admin()) {
+        $admin_path = INIT_PLUGIN_SUITE_LS_INCLUDES_PATH . 'ajax.php';
+        if (file_exists($admin_path)) {
+            require_once $admin_path;
+        }
     }
 }

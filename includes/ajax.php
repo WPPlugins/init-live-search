@@ -13,19 +13,23 @@ function init_plugin_suite_live_search_generate_keywords() {
     $options = get_option('init_plugin_suite_live_search_settings', []);
     $post_types = !empty($options['post_types']) ? (array) $options['post_types'] : ['post'];
 
-    $query = new WP_Query([
-        'post_type'      => $post_types,
-        'posts_per_page' => -1,
+    // Lấy danh sách ID bài viết đã publish
+    $post_ids = get_posts([
+        'post_type'           => $post_types,
+        'posts_per_page'      => -1,
+        'fields'              => 'ids',
+        'no_found_rows'       => true,
+        'ignore_sticky_posts' => true,
+        'post_status'         => 'publish',
     ]);
 
     $all_post_title = '';
-    if ($query->have_posts()) {
-        while ($query->have_posts()) {
-            $query->the_post();
-            $all_post_title .= get_the_title() . ' ';
+    foreach ($post_ids as $post_id) {
+        $title = get_the_title($post_id);
+        if ($title) {
+            $all_post_title .= $title . ' ';
         }
     }
-    wp_reset_postdata();
 
     if (!empty($all_post_title)) {
         $all_post_title = mb_strtolower(trim($all_post_title));
@@ -68,7 +72,6 @@ function init_plugin_suite_live_search_generate_keywords() {
         if (!empty($filtered_keywords)) {
             shuffle($filtered_keywords);
             $random_keywords = array_slice($filtered_keywords, 0, 7);
-
             wp_send_json_success(implode(', ', $random_keywords));
         }
     }

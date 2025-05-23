@@ -7,6 +7,30 @@ add_action('rest_api_init', function () {
         'callback'            => 'init_plugin_suite_live_search_search',
         'permission_callback' => '__return_true',
     ]);
+
+    register_rest_route('initlise/v1', '/id/(?P<id>\d+)', [
+        'methods'             => 'GET',
+        'callback'            => 'init_plugin_suite_live_search_get_post_by_id',
+        'permission_callback' => '__return_true',
+    ]);
+
+    register_rest_route('initlise/v1', '/recent', [
+        'methods'             => 'GET',
+        'callback'            => 'init_plugin_suite_live_search_recent',
+        'permission_callback' => '__return_true',
+    ]);
+
+    register_rest_route('initlise/v1', '/date', [
+        'methods'             => 'GET',
+        'callback'            => 'init_plugin_suite_live_search_date',
+        'permission_callback' => '__return_true',
+    ]);
+
+    register_rest_route('initlise/v1', '/tax', [
+        'methods'             => 'GET',
+        'callback'            => 'init_plugin_suite_live_search_tax_query',
+        'permission_callback' => '__return_true',
+    ]);
 });
 
 function init_plugin_suite_live_search_search($request) {
@@ -82,11 +106,15 @@ function init_plugin_suite_live_search_search($request) {
     $results = [];
 
     if (!empty($post_ids)) {
-        $default_thumb = plugin_dir_url(dirname(__FILE__)) . 'assets/img/thumbnail.svg';
+        $default_thumb = apply_filters(
+            'init_plugin_suite_live_search_default_thumb',
+            INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg'
+        );
         $keywords = [$term];
 
         if (str_word_count($term) >= 3) {
             $keywords = array_merge($keywords, init_plugin_suite_live_search_generate_bigrams($term));
+            $keywords = array_unique($keywords);
         }
 
         foreach ($post_ids as $post_id) {
@@ -244,4 +272,251 @@ function init_plugin_suite_live_search_highlight_keyword($text, $keywords) {
     $result .= mb_substr($original_text, $last_pos);
 
     return $result;
+}
+
+function init_plugin_suite_live_search_get_post_by_id($request) {
+    $id = absint($request['id']);
+    if (!$id || get_post_status($id) !== 'publish') {
+        return rest_ensure_response([]);
+    }
+
+    return rest_ensure_response([
+        'url' => get_permalink($id),
+    ]);
+}
+
+function init_plugin_suite_live_search_recent($request) {
+    $options = get_option('init_plugin_suite_live_search_settings', []);
+    $post_types = !empty($options['post_types']) && is_array($options['post_types'])
+        ? array_map('sanitize_key', $options['post_types'])
+        : ['post'];
+
+    $limit = !empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0
+        ? (int) $options['max_results']
+        : 10;
+
+    $cache_key = 'init_plugin_suite_live_search_recent_' . md5(serialize($post_types) . $limit);
+    $results = wp_cache_get($cache_key, 'init_plugin_suite_live_search');
+
+    if ($results !== false) {
+        return rest_ensure_response($results);
+    }
+
+    $args = [
+        'post_type'           => $post_types,
+        'posts_per_page'      => $limit,
+        'post_status'         => 'publish',
+        'ignore_sticky_posts' => true,
+        'orderby'             => 'date',
+        'order'               => 'DESC',
+        'no_found_rows'       => true,
+        'fields'              => 'ids',
+    ];
+
+    $args = apply_filters('init_plugin_suite_live_search_query_args', $args, 'recent', $request);
+
+    $query = new WP_Query($args);
+
+    $default_thumb = apply_filters(
+        'init_plugin_suite_live_search_default_thumb',
+        INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg'
+    );
+    $results = [];
+
+    foreach ($query->posts as $post_id) {
+        $thumb_id = get_post_thumbnail_id($post_id);
+        $thumb_url = $thumb_id ? wp_get_attachment_image_url($thumb_id, 'thumbnail') : $default_thumb;
+
+        $post_type_slug = get_post_type($post_id);
+        $post_type_obj = get_post_type_object($post_type_slug);
+        $post_type_name = $post_type_obj ? $post_type_obj->labels->singular_name : $post_type_slug;
+
+        $category = get_the_category($post_id);
+        $category_name = ($category && !is_wp_error($category)) ? $category[0]->name : '';
+
+        $results[] = [
+            'title'    => get_the_title($post_id),
+            'url'      => get_permalink($post_id),
+            'type'     => $post_type_name,
+            'thumb'    => $thumb_url,
+            'date'     => get_the_date('d/m/Y', $post_id),
+            'category' => apply_filters('init_plugin_suite_live_search_category', $category_name, $post_id),
+        ];
+    }
+
+    wp_cache_set($cache_key, $results, 'init_plugin_suite_live_search', 300);
+
+    return rest_ensure_response($results);
+}
+
+function init_plugin_suite_live_search_date($request) {
+    $value = sanitize_text_field($request->get_param('value'));
+    if (!$value) return rest_ensure_response([]);
+
+    $args = init_plugin_suite_live_search_parse_date_value($value);
+    if (!$args) return rest_ensure_response([]);
+
+    $cache_key = 'init_plugin_suite_live_search_date_' . md5($value);
+    $cached = wp_cache_get($cache_key, 'init_plugin_suite_live_search');
+    if ($cached !== false) return rest_ensure_response($cached);
+
+    $options = get_option('init_plugin_suite_live_search_settings', []);
+    $post_types = !empty($options['post_types']) && is_array($options['post_types'])
+        ? array_map('sanitize_key', $options['post_types'])
+        : ['post'];
+
+    $limit = !empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0
+        ? (int) $options['max_results']
+        : 10;
+
+    $args = array_merge([
+        'post_type'           => $post_types,
+        'posts_per_page'      => $limit,
+        'post_status'         => 'publish',
+        'ignore_sticky_posts' => true,
+        'no_found_rows'       => true,
+        'orderby'             => 'date',
+        'order'               => 'DESC',
+        'fields'              => 'ids',
+    ], $args);
+
+    $args = apply_filters('init_plugin_suite_live_search_query_args', $args, 'date', $request);
+
+    $query = new WP_Query($args);
+
+    $default_thumb = apply_filters(
+        'init_plugin_suite_live_search_default_thumb',
+        INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg'
+    );
+
+    $results = [];
+
+    foreach ($query->posts as $post_id) {
+        $thumb_id = get_post_thumbnail_id($post_id);
+        $thumb_url = $thumb_id ? wp_get_attachment_image_url($thumb_id, 'thumbnail') : $default_thumb;
+
+        $post_type_slug = get_post_type($post_id);
+        $post_type_obj = get_post_type_object($post_type_slug);
+        $post_type_name = $post_type_obj ? $post_type_obj->labels->singular_name : $post_type_slug;
+
+        $category = get_the_category($post_id);
+        $category_name = ($category && !is_wp_error($category)) ? $category[0]->name : '';
+
+        $results[] = [
+            'title'    => get_the_title($post_id),
+            'url'      => get_permalink($post_id),
+            'type'     => $post_type_name,
+            'thumb'    => $thumb_url,
+            'date'     => get_the_date('d/m/Y', $post_id),
+            'category' => apply_filters('init_plugin_suite_live_search_category', $category_name, $post_id),
+        ];
+    }
+
+    wp_cache_set($cache_key, $results, 'init_plugin_suite_live_search', 300);
+    return rest_ensure_response($results);
+}
+
+function init_plugin_suite_live_search_parse_date_value($value) {
+    if (preg_match('/^\d{4}$/', $value)) {
+        return ['year' => (int) $value];
+    }
+
+    if (preg_match('/^(\d{4})\/(\d{1,2})$/', $value, $matches)) {
+        return ['year' => (int) $matches[1], 'month' => (int) $matches[2]];
+    }
+
+    if (preg_match('/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/', $value, $matches)) {
+        return [
+            'year'  => (int) $matches[1],
+            'month' => (int) $matches[2],
+            'day'   => (int) $matches[3]
+        ];
+    }
+
+    return false;
+}
+
+function init_plugin_suite_live_search_tax_query($request) {
+    $taxonomy    = sanitize_key($request->get_param('taxonomy'));
+    $term_input  = sanitize_text_field($request->get_param('term'));
+
+    if ($taxonomy === 'tag') {
+        $taxonomy = 'post_tag';
+    }
+
+    if (!$taxonomy || !$term_input || !taxonomy_exists($taxonomy)) {
+        return rest_ensure_response([]);
+    }
+
+    $term_obj = get_term_by(is_numeric($term_input) ? 'id' : 'slug', $term_input, $taxonomy);
+    if (!$term_obj || is_wp_error($term_obj)) {
+        return rest_ensure_response([]);
+    }
+
+    $term_id = $term_obj->term_id;
+
+    $options = get_option('init_plugin_suite_live_search_settings', []);
+    $post_types = !empty($options['post_types']) && is_array($options['post_types'])
+        ? array_map('sanitize_key', $options['post_types'])
+        : ['post'];
+
+    $limit = !empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0
+        ? (int) $options['max_results']
+        : 10;
+
+    $cache_key = "ils_tax_{$taxonomy}_" . md5($term_id . serialize($post_types) . $limit);
+    $results = wp_cache_get($cache_key, 'init_plugin_suite_live_search');
+    if ($results !== false) {
+        return rest_ensure_response($results);
+    }
+
+    // WP_Query with tax_query - safe and optimized (limited, cached, no_found_rows)
+    $args = [
+        'post_type'           => $post_types,
+        'posts_per_page'      => $limit,
+        'post_status'         => 'publish',
+        'ignore_sticky_posts' => true,
+        'no_found_rows'       => true,
+        'fields'              => 'ids',
+        'tax_query' => [[
+            'taxonomy' => $taxonomy,
+            'field'    => 'term_id',
+            'terms'    => $term_id,
+        ]],
+    ];
+
+    $args = apply_filters('init_plugin_suite_live_search_query_args', $args, 'tax', $request);
+
+    $query = new WP_Query($args);
+
+    $default_thumb = apply_filters(
+        'init_plugin_suite_live_search_default_thumb',
+        INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg'
+    );
+
+    $results = [];
+
+    foreach ($query->posts as $post_id) {
+        $thumb_id = get_post_thumbnail_id($post_id);
+        $thumb_url = $thumb_id ? wp_get_attachment_image_url($thumb_id, 'thumbnail') : $default_thumb;
+
+        $post_type_slug = get_post_type($post_id);
+        $post_type_obj = get_post_type_object($post_type_slug);
+        $post_type_name = $post_type_obj ? $post_type_obj->labels->singular_name : $post_type_slug;
+
+        $terms = get_the_terms($post_id, $taxonomy);
+        $term_name = ($terms && !is_wp_error($terms)) ? $terms[0]->name : '';
+
+        $results[] = [
+            'title'    => get_the_title($post_id),
+            'url'      => get_permalink($post_id),
+            'type'     => $post_type_name,
+            'thumb'    => $thumb_url,
+            'date'     => get_the_date('d/m/Y', $post_id),
+            'category' => apply_filters('init_plugin_suite_live_search_category', $term_name, $post_id),
+        ];
+    }
+
+    wp_cache_set($cache_key, $results, 'init_plugin_suite_live_search', 300);
+    return rest_ensure_response($results);
 }

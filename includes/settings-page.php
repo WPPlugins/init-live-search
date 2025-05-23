@@ -41,16 +41,22 @@ function init_plugin_suite_live_search_render_settings_page() {
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row"><?php esc_html_e('Quick open modal triggers', 'init-live-search'); ?></th>
+                    <th scope="row"><?php esc_html_e('Trigger methods to open modal', 'init-live-search'); ?></th>
                     <td>
                         <label>
-                            <input type="checkbox" name="init_plugin_suite_live_search_settings[quick_open]" value="1" <?php checked(!isset($options['quick_open']) || $options['quick_open']); ?>>
-                            <?php esc_html_e('Enable fast access to the search modal using simple actions.', 'init-live-search'); ?>
+                            <input type="checkbox" name="init_plugin_suite_live_search_settings[trigger_input_focus]" value="1" <?php checked(!isset($options['trigger_input_focus']) || $options['trigger_input_focus']); ?>>
+                            <?php esc_html_e('Attach event to input[name="s"]', 'init-live-search'); ?>
+                        </label><br>
+                        <label>
+                            <input type="checkbox" name="init_plugin_suite_live_search_settings[trigger_triple_click]" value="1" <?php checked(!isset($options['trigger_triple_click']) || $options['trigger_triple_click']); ?>>
+                            <?php esc_html_e('Triple click anywhere on the page', 'init-live-search'); ?>
+                        </label><br>
+                        <label>
+                            <input type="checkbox" name="init_plugin_suite_live_search_settings[trigger_ctrl_slash]" value="1" <?php checked(!isset($options['trigger_ctrl_slash']) || $options['trigger_ctrl_slash']); ?>>
+                            <?php esc_html_e('Press Ctrl + / (or Cmd + / on Mac)', 'init-live-search'); ?>
                         </label>
                         <p class="description">
-                            <?php esc_html_e('Triggers:', 'init-live-search'); ?><br>
-                            – <?php esc_html_e('Click anywhere on the page 3 times within 0.5 seconds', 'init-live-search'); ?><br>
-                            – <?php esc_html_e('Or press Ctrl + / (or Cmd + / on Mac)', 'init-live-search'); ?>
+                            <?php esc_html_e('Select one or more methods to trigger the search modal.', 'init-live-search'); ?>
                         </p>
                     </td>
                 </tr>
@@ -153,16 +159,18 @@ function init_plugin_suite_live_search_render_settings_page() {
 
 function init_plugin_suite_live_search_sanitize_settings($input) {
     $output = [];
-    $output['post_types'] = array_map('sanitize_key', $input['post_types'] ?? ['post']);
-    $output['debounce'] = max(100, absint($input['debounce'] ?? 500));
-    $output['quick_open'] = $input['quick_open'] ?? '0';
-    $output['max_results'] = min(100, max(1, absint($input['max_results'] ?? 10)));
-    $output['search_mode'] = in_array($input['search_mode'], ['title', 'title_excerpt', 'title_content']) ? $input['search_mode'] : 'title_content';
-    $output['enable_fallback'] = $input['enable_fallback'] ?? '0';
-    $output['enqueue_css'] = $input['enqueue_css'] ?? '0';
-    $output['use_cache'] = $input['use_cache'] ?? '0';
-    $output['default_utm'] = sanitize_text_field($input['default_utm'] ?? '');
-    $output['suggested_keywords'] = sanitize_text_field($input['suggested_keywords'] ?? '');
+    $output['post_types']           = array_map('sanitize_key', $input['post_types'] ?? ['post']);
+    $output['debounce']             = max(100, absint($input['debounce'] ?? 500));
+    $output['trigger_triple_click'] = !empty($input['trigger_triple_click']) ? '1' : '0';
+    $output['trigger_ctrl_slash']   = !empty($input['trigger_ctrl_slash']) ? '1' : '0';
+    $output['trigger_input_focus']  = !empty($input['trigger_input_focus']) ? '1' : '0';
+    $output['max_results']          = min(100, max(1, absint($input['max_results'] ?? 10)));
+    $output['search_mode']          = in_array($input['search_mode'], ['title', 'title_excerpt', 'title_content']) ? $input['search_mode'] : 'title_content';
+    $output['enable_fallback']      = !empty($input['enable_fallback']) ? '1' : '0';
+    $output['enqueue_css']          = !empty($input['enqueue_css']) ? '1' : '0';
+    $output['use_cache']            = !empty($input['use_cache']) ? '1' : '0';
+    $output['default_utm']          = sanitize_text_field($input['default_utm'] ?? '');
+    $output['suggested_keywords']   = sanitize_text_field($input['suggested_keywords'] ?? '');
     return $output;
 }
 

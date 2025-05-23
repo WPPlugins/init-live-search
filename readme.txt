@@ -4,15 +4,16 @@ Tags: live search, ajax search, instant search, rest api, keyword suggestion
 Requires at least: 5.2  
 Tested up to: 6.8  
 Requires PHP: 7.4  
-Stable tag: 1.3  
+Stable tag: 1.4  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html  
 
-Modern, fast live search with a modal UI. Built in Vanilla JS with REST API, keyword suggestions, keyboard & voice support.
+A blazing-fast live search modal powered by REST API. Built in Vanilla JS. Supports keyboard, voice input, slash commands, and caching.
 
 == Description ==
 
-Init Live Search is a modern, fast, and fully keyboard-accessible live search plugin for WordPress.
+Give your visitors a lightning-fast search experience — no reloads, no jQuery, no delays. Init Live Search is a modern, fast, and fully keyboard-accessible live search plugin for WordPress.
+
 It replaces the default <input name="s"> with a sleek modal interface that fetches results instantly via the REST API — no jQuery, no page reloads, just instant feedback.
 With optional voice input, dark mode, keyword suggestions, and full developer extensibility, it’s perfect for both blogs and advanced headless sites.
 
@@ -25,12 +26,17 @@ The plugin supports:
 
 This plugin is part of the [Init Plugin Suite](https://inithtml.com/init-plugin-suite-bo-plugin-wordpress-toi-gian-manh-me-mien-phi/) — a collection of minimalist, fast, and developer-focused tools for WordPress.
 
-New in version 1.3:
-- Triple-click on blank areas to open modal
-- Ctrl + / keyboard shortcut
-- Filter results by category without extra API calls
-- Show post type in results (Post, Page, etc.)
-- Clear button inside search input for quick reset
+== What’s New in Version 1.4 ==
+
+- Slash command support: search using `/recent`, `/popular`, `/category`, `/tag`, `/date`, and `/id`
+- Smart `/date` parsing with flexible formats: `Y`, `Y/m`, or `Y/m/d`
+- Jump to post by ID instantly using `/id 123`
+- Unified command parsing with clean, extensible structure
+- Powerful taxonomy and date-based filtering via custom REST endpoints
+- Local caching for command results (via `localStorage`)
+- Full developer filter support: fallback logic, query args, thumb override, result injection…
+- New trigger toggles: enable/disable Ctrl + /, triple-click, or input focus independently
+- Code refactor: polished REST API and optimized WP_Query performance
 
 == Features ==
 
@@ -51,20 +57,20 @@ Everything you expect from a modern live search — and more:
 
 == Screenshots ==
 
-1. Settings page with keyword suggestions and fallback options
-2. Modal interface with search input and suggestions
-3. Search results with category filter and post type labels
-4. Seamless dark mode support for modern themes
+1. Admin settings with search behavior options
+2. Clean modal interface with keyword suggestions
+3. Search results with filter pills and post types
+4. Fully supports dark mode (auto or manual)
 
-== REST API Endpoint ==
+== REST API Endpoints ==
 
-- Namespace: initlise/v1
-- Endpoint: /search
-- Method: GET
-- Parameter: term (string, required)
+All endpoints are under namespace: `initlise/v1`
 
-Example:  
-https://yourdomain.com/wp-json/initlise/v1/search?term=example
+- `/search?term=example` — Standard live search query
+- `/id/{id}` — Fetch post by ID
+- `/recent` — Fetch recent posts (based on settings)
+- `/date?value=Y/m/d` — Fetch posts by date
+- `/tax?taxonomy=category&term=slug-or-id` — Fetch by taxonomy (e.g., category, tag)
 
 == Installation ==
 
@@ -105,7 +111,8 @@ Options: 'dark', 'light', 'auto'
 
 = init_plugin_suite_live_search_enable_fallback =
 
-Enable or disable fallback logic.  
+Enable or disable fallback logic (trimming or bigrams) when few results are found.  
+**Applies to:** /search  
 Params: bool $enabled, string $term, WP_REST_Request $request
 
 Example:
@@ -116,50 +123,57 @@ add_filter( 'init_plugin_suite_live_search_enable_fallback', function ( $enabled
 
 = init_plugin_suite_live_search_post_ids =
 
-Customize the array of post IDs returned from the database query.  
+Customize the array of post IDs returned from the search query.  
+**Applies to:** /search  
 Params: array $post_ids, string $term, WP_REST_Request $request
-
-add_filter( 'init_plugin_suite_live_search_post_ids', function ( $ids, $term, $request ) {
-    return array_slice( $ids, 0, 5 );
-}, 10, 3 );
 
 = init_plugin_suite_live_search_result_item =
 
-Modify individual result items before display.  
+Modify each result item before it's sent in the response.  
+**Applies to:** /search  
 Params: array $item, int $post_id, string $term, WP_REST_Request $request
-
-add_filter( 'init_plugin_suite_live_search_result_item', function ( $item, $post_id, $term, $request ) {
-    $item['author'] = get_post_meta( $post_id, 'author_name', true );
-    return $item;
-}, 10, 4 );
 
 = init_plugin_suite_live_search_results =
 
-Filter the final array of all result items.  
+Filter the final array of results.  
+**Applies to:** /search  
 Params: array $results, array $post_ids, string $term, WP_REST_Request $request
-
-add_filter( 'init_plugin_suite_live_search_results', function ( $results, $post_ids, $term, $request ) {
-    return array_reverse( $results );
-}, 10, 4 );
 
 = init_plugin_suite_live_search_category =
 
-Customize the category label shown in the frontend result filter.  
+Customize the category label shown in results.  
+**Applies to:** all endpoints  
 Params: string $category_name, int $post_id
 
-add_filter( 'init_plugin_suite_live_search_category', function ( $cat, $post_id ) {
-    return strtoupper( $cat );
-}, 10, 2 );
+= init_plugin_suite_live_search_default_thumb =
+
+Override the default thumbnail image if a post has no featured image.  
+**Applies to:** all endpoints  
+Params: string $thumb_url
+
+= init_plugin_suite_live_search_query_args =
+
+Modify WP_Query arguments for recent, date, or taxonomy-based queries.  
+**Applies to:** /recent, /date, /tax  
+Params: array $args, string $type ('recent' | 'date' | 'tax'), WP_REST_Request $request
+
+Example:
+
+add_filter( 'init_plugin_suite_live_search_query_args', function ( $args, $type, $request ) {
+    if ( $type === 'recent' ) {
+        $args['meta_query'][] = [
+            'key' => '_custom_flag',
+            'value' => 'yes'
+        ];
+    }
+    return $args;
+}, 10, 3 );
 
 = init_plugin_suite_live_search_stop_words =
 
 Adjust the stop-word list used when generating keyword suggestions.  
 Params: array $stop_words, string $locale
 
-add_filter( 'init_plugin_suite_live_search_stop_words', function ( $words, $locale ) {
-    $words[] = 'custom phrase';
-    return $words;
-}, 10, 2 );
 
 == FAQ ==
 
@@ -187,7 +201,21 @@ Yes, it's fully responsive and mobile-friendly.
 = What’s the triple-click trigger? =  
 Click three times rapidly on empty areas to open the modal.
 
+= Can I disable all triggers and only use the REST API? =  
+Yes, just turn off all three triggers (input, Ctrl+/, triple-click) in the settings. The plugin will only register the API.
+
 == Changelog ==
+
+= 1.4 – May 23, 2025 =
+- Slash command support: search using `/recent`, `/popular`, `/tag`, `/category`, `/date`, and `/id`
+- Smart `/date` parsing (supports year, month, and day)
+- `/id` command jumps directly to a post by ID
+- Unified command parsing and custom REST endpoints
+- More powerful taxonomy and date search handling
+- Optimized all WP_Query calls for performance
+- Internal command result caching (localStorage)
+- New option to toggle individual triggers: Ctrl + /, triple-click, or input focus
+- Codebase polish and improved JS architecture
 
 = 1.3 – May 22, 2025 =
 - Triple-click to open modal

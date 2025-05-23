@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Init Live Search 1.0\n"
+"Project-Id-Version: Init Live Search 1.4\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -43,6 +43,21 @@ msgid "Click anywhere on the page 3 times within 0.5 seconds"
 msgstr ""
 
 msgid "Or press Ctrl + / (or Cmd + / on Mac)"
+msgstr ""
+
+msgid "Trigger methods to open modal"
+msgstr ""
+
+msgid "Attach event to input[name=\"s\"]"
+msgstr ""
+
+msgid "Triple click anywhere on the page"
+msgstr ""
+
+msgid "Press Ctrl + / (or Cmd + / on Mac)"
+msgstr ""
+
+msgid "Select one or more methods to trigger the search modal."
 msgstr ""
 
 msgid "Debounce Time (ms)"
@@ -118,4 +133,37 @@ msgid "light"
 msgstr ""
 
 msgid "auto (default)"
+msgstr ""
+
+msgid "Cache cleared successfully."
+msgstr ""
+
+msgid "Failed to clear cache."
+msgstr ""
+
+msgid "Popular feature is not supported. Please install Init View Count plugin."
+msgstr ""
+
+msgid "Show latest posts"
+msgstr ""
+
+msgid "Show popular posts (if available)"
+msgstr ""
+
+msgid "Filter by category"
+msgstr ""
+
+msgid "Filter by tag"
+msgstr ""
+
+msgid "Filter by date (Y/m/d)"
+msgstr ""
+
+msgid "Go to post by ID"
+msgstr ""
+
+msgid "Clear local cache"
+msgstr ""
+
+msgid "Reset search field"
 msgstr ""

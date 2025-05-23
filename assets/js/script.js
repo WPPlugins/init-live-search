@@ -1,6 +1,8 @@
 document.addEventListener('DOMContentLoaded', function () {
+    const trigger = InitPluginSuiteLiveSearch?.trigger || {};
     const input = document.querySelector('input[name="s"]');
-    if (!input) return;
+
+    if (!input && trigger.input_focus && !trigger.triple_click && !trigger.ctrl_slash) return;
 
     let modalInitialized = false;
     let modal, overlay, resultsContainer, closeButton, inputSearch, hiddenUrl, suggestionBox;
@@ -218,34 +220,324 @@ document.addEventListener('DOMContentLoaded', function () {
         suggestionBox.style.display = 'flex';
     }
 
+    function parseSlashCommand(term) {
+        const parts = term.slice(1).trim().split(/\s+/);
+        const cmd = parts[0]?.toLowerCase();
+        const arg = parts.slice(1).join(' ');
+
+        if (!cmd) return false;
+
+        if (cmd === 'clear') {
+            try {
+                localStorage.clear();
+                showMessage(InitPluginSuiteLiveSearch.i18n.cache_cleared);
+            } catch (e) {
+                showMessage(InitPluginSuiteLiveSearch.i18n.cache_failed);
+            }
+            return true;
+        }
+
+        if (cmd === 'reset') {
+            inputSearch.value = '';
+            inputSearch.dispatchEvent(new Event('input'));
+            inputSearch.focus();
+            return true;
+        }
+
+        if (cmd === 'help') {
+            const helpList = Object.entries(InitPluginSuiteLiveSearch.commands || {}).map(([key, val]) => {
+                return `<li><code>/${key}</code> – ${val}</li>`;
+            }).join('');
+            const helpMessage = `<p><strong>Supported Commands:</strong></p><ul>${helpList}</ul>`;
+            showMessage(helpMessage);
+            return true;
+        }
+
+        if (cmd === 'id' && /^\d+$/.test(arg)) {
+            const id = parseInt(arg, 10);
+            fetch(`${InitPluginSuiteLiveSearch.api.replace(/\/search$/, '')}/id/${id}`)
+                .then(res => {
+                    if (!res.ok) throw new Error();
+                    return res.json();
+                })
+                .then(post => {
+                    if (post && post.url) {
+                        window.location.href = post.url;
+                    } else {
+                        console.warn('[Init Live Search] Post not found.');
+                    }
+                })
+                .catch(() => {
+                    console.error('[Init Live Search] Error fetching post info.');
+                });
+            return true;
+        }
+
+        if (cmd === 'recent') {
+            const cacheKey = `ils-cache-/recent`;
+
+            if (InitPluginSuiteLiveSearch.use_cache) {
+                const cached = localStorage.getItem(cacheKey);
+                if (cached) {
+                    renderResults(JSON.parse(cached));
+                    return true;
+                }
+            }
+
+            fetch(`${InitPluginSuiteLiveSearch.api.replace('/search', '/recent')}`)
+                .then(res => {
+                    if (!res.ok) throw new Error('Failed to fetch');
+                    return res.json();
+                })
+                .then(data => {
+                    if (!Array.isArray(data) || data.length === 0) {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                        return;
+                    }
+                    if (InitPluginSuiteLiveSearch.use_cache) {
+                        localStorage.setItem(cacheKey, JSON.stringify(data));
+                    }
+                    renderResults(data);
+                })
+                .catch(() => {
+                    showMessage(InitPluginSuiteLiveSearch.i18n.error);
+                });
+
+            return true;
+        }
+
+        if (cmd === 'popular') {
+            const cacheKey = 'ils-cache-popular';
+
+            if (InitPluginSuiteLiveSearch.use_cache) {
+                const cached = localStorage.getItem(cacheKey);
+                if (cached) {
+                    try {
+                        const data = JSON.parse(cached);
+                        renderResults(data);
+                        return true;
+                    } catch (e) {
+                        localStorage.removeItem(cacheKey);
+                    }
+                }
+            }
+
+            const endpoint = `${location.origin}/wp-json/initvico/v1/top?number=10&fields=full`;
+
+            fetch(endpoint)
+                .then(res => {
+                    if (!res.ok) throw new Error('not-supported');
+                    return res.json();
+                })
+                .then(posts => {
+                    if (!Array.isArray(posts) || posts.length === 0) {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                        return;
+                    }
+
+                    const data = posts.map(post => ({
+                        title: post.title,
+                        url: post.url,
+                        type: post.type || '',
+                        thumb: (typeof post.thumbnail === 'undefined' ? (post.thumb || InitPluginSuiteLiveSearch.default_thumb) : post.thumbnail),
+                        date: post.date || '',
+                        category: post.category || ''
+                    }));
+
+                    if (InitPluginSuiteLiveSearch.use_cache) {
+                        localStorage.setItem(cacheKey, JSON.stringify(data));
+                    }
+
+                    renderResults(data);
+                })
+                .catch(err => {
+                    if (err.message === 'not-supported') {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.popular_not_supported);
+                    } else {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.error);
+                    }
+                });
+
+            return true;
+        }
+
+        if (cmd === 'date' && arg) {
+            const normalized = arg.trim().replace(/^\/+|\/+$/g, '');
+            const cacheKey = `ils-cache-date-${normalized}`;
+
+            if (InitPluginSuiteLiveSearch.use_cache) {
+                const cached = localStorage.getItem(cacheKey);
+                if (cached) {
+                    try {
+                        renderResults(JSON.parse(cached));
+                        return true;
+                    } catch (e) {
+                        localStorage.removeItem(cacheKey);
+                    }
+                }
+            }
+
+            const endpoint = `${InitPluginSuiteLiveSearch.api.replace('/search', '/date')}?value=${encodeURIComponent(normalized)}`;
+
+            fetch(endpoint)
+                .then(res => {
+                    if (!res.ok) throw new Error();
+                    return res.json();
+                })
+                .then(data => {
+                    if (!Array.isArray(data) || data.length === 0) {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                        return;
+                    }
+                    if (InitPluginSuiteLiveSearch.use_cache) {
+                        localStorage.setItem(cacheKey, JSON.stringify(data));
+                    }
+                    renderResults(data);
+                })
+                .catch(() => {
+                    showMessage(InitPluginSuiteLiveSearch.i18n.error);
+                });
+
+            return true;
+        }
+
+        if (['category', 'tag'].includes(cmd) || /^[a-z0-9_-]+$/.test(cmd)) {
+            if (!arg) {
+                showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                return true;
+            }
+
+            const cacheKey = `ils-cache-tax-${cmd}-${arg}`;
+            if (InitPluginSuiteLiveSearch.use_cache) {
+                const cached = localStorage.getItem(cacheKey);
+                if (cached) {
+                    try {
+                        renderResults(JSON.parse(cached));
+                        return true;
+                    } catch (e) {
+                        localStorage.removeItem(cacheKey);
+                    }
+                }
+            }
+
+            const endpoint = `${InitPluginSuiteLiveSearch.api.replace('/search', '/tax')}?taxonomy=${encodeURIComponent(cmd)}&term=${encodeURIComponent(arg)}`;
+
+            fetch(endpoint)
+                .then(res => {
+                    if (!res.ok) throw new Error();
+                    return res.json();
+                })
+                .then(posts => {
+                    if (!Array.isArray(posts) || posts.length === 0) {
+                        showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
+                        return;
+                    }
+
+                    const data = posts.map(post => ({
+                        title: post.title,
+                        url: post.url,
+                        type: post.type || '',
+                        thumb: post.thumb || InitPluginSuiteLiveSearch.default_thumb,
+                        date: post.date || '',
+                        category: post.category || ''
+                    }));
+
+                    if (InitPluginSuiteLiveSearch.use_cache) {
+                        localStorage.setItem(cacheKey, JSON.stringify(data));
+                    }
+
+                    renderResults(data);
+                })
+                .catch(() => {
+                    showMessage(InitPluginSuiteLiveSearch.i18n.error);
+                });
+
+            return true;
+        }
+
+        return false; // not a valid slash command
+    }
+
+    function showMessage(msg) {
+        resultsContainer.innerHTML = `<div class="ils-message">${msg}</div>`;
+    }
+
+    function stripHtml(html) {
+        const tempDiv = document.createElement("div");
+        tempDiv.innerHTML = html;
+        return tempDiv.textContent || tempDiv.innerText || "";
+    }
+
+    function addUtm(url) {
+        const utm = InitPluginSuiteLiveSearch.utm?.trim();
+        if (!utm) return url;
+        return url.includes('?') ? `${url}&${utm}` : `${url}?${utm}`;
+    }
+
+    function renderResults(data) {
+        if (!data.length) {
+            resultsContainer.innerHTML = `<p class="ils-empty">${InitPluginSuiteLiveSearch.i18n.no_results}</p>`;
+            return;
+        }
+
+        resultsContainer.innerHTML = data.map(item => {
+            const finalUrl = addUtm(item.url);
+            return `
+                <a href="${finalUrl}" class="ils-item" data-url="${finalUrl}" data-title="${stripHtml(item.title)}" data-category="${item.category || ''}">
+                    <div class="ils-thumb">
+                        <img src="${item.thumb}" alt="">
+                    </div>
+                    <div class="ils-meta">
+                        <div class="ils-title">${item.title}</div>
+                        <div class="ils-info">${[item.date, item.type].filter(Boolean).join(' &middot; ')}</div>
+                    </div>
+                </a>
+            `;
+        }).join('');
+
+        const categories = [...new Set(data.map(item => item.category).filter(Boolean))];
+        if (!categories.length) return;
+
+        suggestionBox.innerHTML = `
+            <span class="ils-suggest-pill active" data-filter="*">${InitPluginSuiteLiveSearch.i18n.all}</span>
+            ${categories.map(cat => `<span class="ils-suggest-pill" data-filter="${cat}">${cat}</span>`).join('')}
+        `;
+        suggestionBox.style.display = 'flex';
+
+        suggestionBox.querySelectorAll('.ils-suggest-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                const filter = pill.getAttribute('data-filter');
+                resultsContainer.querySelectorAll('.ils-item').forEach(item => {
+                    const itemCat = item.getAttribute('data-category') || '';
+                    item.style.display = (filter === '*' || itemCat === filter) ? '' : 'none';
+                });
+                suggestionBox.querySelectorAll('.ils-suggest-pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+            });
+        });
+    }
+
     function handleSearch() {
         const term = inputSearch.value.trim();
-
-        if (term.length === 0) {
+        if (!term.length) {
             renderSuggestions();
             resultsContainer.innerHTML = '';
             return;
-        } else {
-            suggestionBox.style.display = 'none';
         }
 
+        suggestionBox.style.display = 'none';
+
+        if (term.startsWith('/') && parseSlashCommand(term)) return;
         if (term.length < 2) {
             resultsContainer.innerHTML = '';
             return;
         }
 
         const cacheKey = `ils-cache-${term}`;
-        const stripHtml = (html) => {
-            const tempDiv = document.createElement("div");
-            tempDiv.innerHTML = html;
-            return tempDiv.textContent || tempDiv.innerText || "";
-        };
-
         if (InitPluginSuiteLiveSearch.use_cache) {
             const cached = localStorage.getItem(cacheKey);
             if (cached) {
-                const parsed = JSON.parse(cached);
-                renderResults(parsed);
+                renderResults(JSON.parse(cached));
                 return;
             }
         }
@@ -263,59 +555,6 @@ document.addEventListener('DOMContentLoaded', function () {
             .catch(() => {
                 resultsContainer.innerHTML = `<p class="ils-error">${InitPluginSuiteLiveSearch.i18n.error}</p>`;
             });
-
-        function renderResults(data) {
-            if (!data.length) {
-                resultsContainer.innerHTML = `<p class="ils-empty">${InitPluginSuiteLiveSearch.i18n.no_results}</p>`;
-                return;
-            }
-
-            const utm = InitPluginSuiteLiveSearch.utm ? InitPluginSuiteLiveSearch.utm.trim() : '';
-            const addUtm = (url) => {
-                if (!utm) return url;
-                return url.includes('?') ? `${url}&${utm}` : `${url}?${utm}`;
-            };
-
-            resultsContainer.innerHTML = data.map(item => {
-                const finalUrl = addUtm(item.url);
-                return `
-                    <a href="${finalUrl}" class="ils-item" data-url="${finalUrl}" data-title="${stripHtml(item.title)}" data-category="${item.category || ''}">
-                        <div class="ils-thumb">
-                            <img src="${item.thumb}" alt="">
-                        </div>
-                        <div class="ils-meta">
-                            <div class="ils-title">${item.title}</div>
-                            <div class="ils-info">
-                                ${[item.date, item.type].filter(Boolean).join(' &middot; ')}
-                            </div>
-                        </div>
-                    </a>
-                `;
-            }).join('');
-
-            const categories = [...new Set(data.map(item => item.category).filter(Boolean))];
-            if (categories.length) {
-                suggestionBox.innerHTML = `
-                    <span class="ils-suggest-pill active" data-filter="*">${InitPluginSuiteLiveSearch.i18n.all}</span>
-                    ${categories.map(cat => `<span class="ils-suggest-pill" data-filter="${cat}">${cat}</span>`).join('')}
-                `;
-                suggestionBox.style.display = 'flex';
-
-                suggestionBox.querySelectorAll('.ils-suggest-pill').forEach(pill => {
-                    pill.addEventListener('click', () => {
-                        const filter = pill.getAttribute('data-filter');
-                        resultsContainer.querySelectorAll('.ils-item').forEach(item => {
-                            const itemCat = item.getAttribute('data-category') || '';
-                            const match = (filter === '*' || itemCat === filter);
-                            item.style.display = match ? '' : 'none';
-                        });
-
-                        suggestionBox.querySelectorAll('.ils-suggest-pill').forEach(p => p.classList.remove('active'));
-                        pill.classList.add('active');
-                    });
-                });
-            }
-        }
     }
 
     function debounce(fn, delay) {
@@ -328,49 +567,55 @@ document.addEventListener('DOMContentLoaded', function () {
 
     createModal();
 
-    document.addEventListener('focusin', function (e) {
-        if (e.target.matches('input[name="s"]')) {
-            e.preventDefault();
-            openModal();
-        }
-    });
-
-    let clickCount = 0;
-    let lastClickTime = 0;
-
-    document.addEventListener('click', (e) => {
-        const now = Date.now();
-        const el = e.target;
-
-        const excludedTags = [
-            'input', 'textarea', 'button', 'a', 'label', 'select', 'option',
-            'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-            'p', 'span', 'strong', 'em', 'b', 'i', 'u', 'small', 'sub', 'sup',
-            'code', 'pre', 'blockquote', 'li', 'dt', 'dd', 'th', 'td'
-        ];
-
-        if (excludedTags.includes(el.tagName.toLowerCase())) {
-            clickCount = 0;
-            return;
-        }
-
-        if (now - lastClickTime < 500) {
-            clickCount++;
-            if (clickCount >= 3) {
+    if (InitPluginSuiteLiveSearch?.trigger?.input_focus) {
+        document.addEventListener('focusin', function (e) {
+            if (e.target.matches('input[name="s"]')) {
+                e.preventDefault();
                 openModal();
-                clickCount = 0;
             }
-        } else {
-            clickCount = 1;
-        }
+        });
+    }
 
-        lastClickTime = now;
-    });
+    if (InitPluginSuiteLiveSearch?.trigger?.triple_click) {
+        let clickCount = 0;
+        let lastClickTime = 0;
 
-    document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === '/') {
-            e.preventDefault();
-            openModal();
-        }
-    });
+        document.addEventListener('click', (e) => {
+            const now = Date.now();
+            const el = e.target;
+
+            const excludedTags = [
+                'input', 'textarea', 'button', 'a', 'label', 'select', 'option',
+                'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                'p', 'span', 'strong', 'em', 'b', 'i', 'u', 'small', 'sub', 'sup',
+                'code', 'pre', 'blockquote', 'li', 'dt', 'dd', 'th', 'td'
+            ];
+
+            if (excludedTags.includes(el.tagName.toLowerCase())) {
+                clickCount = 0;
+                return;
+            }
+
+            if (now - lastClickTime < 500) {
+                clickCount++;
+                if (clickCount >= 3) {
+                    openModal();
+                    clickCount = 0;
+                }
+            } else {
+                clickCount = 1;
+            }
+
+            lastClickTime = now;
+        });
+    }
+
+    if (InitPluginSuiteLiveSearch?.trigger?.ctrl_slash) {
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+                e.preventDefault();
+                openModal();
+            }
+        });
+    }
 });
