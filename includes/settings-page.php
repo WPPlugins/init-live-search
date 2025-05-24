@@ -61,6 +61,15 @@ function init_plugin_suite_live_search_render_settings_page() {
                     </td>
                 </tr>
                 <tr>
+                    <th scope="row"><?php esc_html_e('Enable Slash Commands?', 'init-live-search'); ?></th>
+                    <td>
+                        <label>
+                            <input type="checkbox" name="init_plugin_suite_live_search_settings[enable_slash]" value="1" <?php checked(!isset($options['enable_slash']) || $options['enable_slash']); ?>>
+                            <?php esc_html_e('Allow search commands starting with "/" such as /recent, /id, /tag, etc.', 'init-live-search'); ?>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
                     <th scope="row"><?php esc_html_e('Debounce Time (ms)', 'init-live-search'); ?></th>
                     <td>
                         <input type="number" name="init_plugin_suite_live_search_settings[debounce]" min="100" max="3000" value="<?php echo esc_attr($options['debounce'] ?? 500); ?>">
@@ -177,8 +186,9 @@ function init_plugin_suite_live_search_sanitize_settings($input) {
     $output['trigger_triple_click'] = !empty($input['trigger_triple_click']) ? '1' : '0';
     $output['trigger_ctrl_slash'] = !empty($input['trigger_ctrl_slash']) ? '1' : '0';
     $output['trigger_input_focus'] = !empty($input['trigger_input_focus']) ? '1' : '0';
+    $output['enable_slash'] = !empty($input['enable_slash']) ? '1' : '0';
     $output['max_results'] = min(100, max(1, absint($input['max_results'] ?? 10)));
-    $output['search_mode'] = in_array($input['search_mode'], ['title', 'title_excerpt', 'title_content']) ? $input['search_mode'] : 'title_content';
+    $output['search_mode'] = in_array($input['search_mode'], ['title', 'title_excerpt', 'title_content']) ? $input['search_mode'] : 'title';
     $output['enable_fallback'] = !empty($input['enable_fallback']) ? '1' : '0';
     $output['enqueue_css'] = !empty($input['enqueue_css']) ? '1' : '0';
     $output['use_cache'] = !empty($input['use_cache']) ? '1' : '0';

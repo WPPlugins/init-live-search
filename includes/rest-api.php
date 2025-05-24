@@ -97,7 +97,7 @@ function init_plugin_suite_live_search_get_results($term, $args = []) {
 
         $search_mode = !empty($args['force_mode'])
             ? $args['force_mode']
-            : (!empty($options['search_mode']) ? $options['search_mode'] : 'title_content');
+            : (!empty($options['search_mode']) ? $options['search_mode'] : 'title');
 
         $like = '%' . $wpdb->esc_like($term) . '%';
         $placeholders = implode(', ', array_fill(0, count($post_types), '%s'));

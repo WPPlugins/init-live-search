@@ -3,7 +3,7 @@
  * Plugin Name: Init Live Search
  * Plugin URI: https://inithtml.com/plugin/init-live-search/
  * Description: A fast, lightweight, and smart live search modal built with Vanilla JS and powered by the WordPress REST API.
- * Version: 1.4.1
+ * Version: 1.4.2
  * Author: Init HTML
  * Author URI: https://inithtml.com/
  * Text Domain: init-live-search
@@ -18,7 +18,7 @@
 defined('ABSPATH') || exit;
 
 // Main Constants
-define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.4.1');
+define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.4.2');
 define('INIT_PLUGIN_SUITE_LS_SLUG',           'init-live-search');
 define('INIT_PLUGIN_SUITE_LS_OPTION',         'init_plugin_suite_live_search_settings');
 define('INIT_PLUGIN_SUITE_LS_NAMESPACE',      'initlise/v1');
@@ -92,14 +92,21 @@ add_action('wp_enqueue_scripts', function () {
         'reset'     => __('Reset search field', 'init-live-search'),
     ];
 
+    $enable_slash = !isset($options['enable_slash']) || $options['enable_slash'];
+    $use_cache = !isset($options['use_cache']) || $options['use_cache'];
+    $enable_voice = !isset($options['enable_voice']) || $options['enable_voice'];
+
     // Final localization
     wp_localize_script('init-plugin-suite-live-search-script', 'InitPluginSuiteLiveSearch', [
         'api'         => esc_url_raw(rest_url(INIT_PLUGIN_SUITE_LS_NAMESPACE . '/search')),
         'debounce'    => $debounce,
         'nonce'       => wp_create_nonce('wp_rest'),
         'suggested'   => $suggested,
-        'use_cache'   => !empty($options['use_cache']),
-        'enable_voice' => !empty($options['enable_voice']),
+        'use_cache'     => $use_cache,
+        'enable_voice'  => $enable_voice,
+        'voice_auto_restart' => false,
+        'voice_auto_stop'    => true,
+        'enable_slash'  => $enable_slash,
         'utm'         => isset($options['default_utm']) ? sanitize_text_field($options['default_utm']) : '',
         'trigger'     => $trigger,
         'post_id'     => is_singular() ? get_the_ID() : 0,

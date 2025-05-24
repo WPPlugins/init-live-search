@@ -4,7 +4,7 @@ Tags: live search, instant search, rest api, slash command, ajax search
 Requires at least: 5.2  
 Tested up to: 6.8  
 Requires PHP: 7.4  
-Stable tag: 1.4.1  
+Stable tag: 1.4.2  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -29,7 +29,7 @@ The plugin supports:
 
 This plugin is part of the [Init Plugin Suite](https://inithtml.com/init-plugin-suite-bo-plugin-wordpress-toi-gian-manh-me-mien-phi/) — a collection of minimalist, fast, and developer-focused tools for WordPress.
 
-== What’s New in Version 1.4 and 1.4.1 ==
+== What’s New in Version 1.4, 1.4.1 and 1.4.2 ==
 
 - Introduced and extended the slash command system:
   - Search with `/recent`, `/popular`, `/tag`, `/category`, `/date`, and `/id`
@@ -47,6 +47,10 @@ This plugin is part of the [Init Plugin Suite](https://inithtml.com/init-plugin-
 - Full internationalization (i18n) for all commands and messages
 - Refactored JavaScript: modular structure and enhanced fallback handling
 - Polished REST API queries with optimized WP_Query performance
+- **Version 1.4.2**:
+  - Improved keyboard navigation UX in the search modal
+  - Live slash command suggestions while typing `/`
+  - New option to completely disable slash commands if not needed
 
 == Features ==
 
@@ -65,6 +69,7 @@ Everything you expect from a modern live search — and more:
 - Voice input support using SpeechRecognition
 - Category filter (client-side only, zero API calls)
 - Settings page for fine-grained control (debounce, post types, fallback, etc.)
+- Supports deep linking: auto-opens the search modal on page load via `#search` or `?modal=search`, with optional `term=...` to prefill the input and trigger search.
 
 == Screenshots ==
 
@@ -72,7 +77,7 @@ Everything you expect from a modern live search — and more:
 2. Clean modal interface with keyword suggestions
 3. Search results with filter pills and post types
 4. Fully supports dark mode (auto or manual)
-5. Built-in slash command helper for quick reference
+5. Slash command dropdown helper with real-time suggestions
 
 == REST API Endpoints ==
 
@@ -275,7 +280,10 @@ Customize the cache duration (in seconds) for the `/taxonomies` endpoint. Return
 No, it’s written entirely in modern Vanilla JavaScript.
 
 = How is search triggered? =  
-It automatically detects and overrides any `<input name="s">`. You can also trigger the modal by triple-clicking or pressing Ctrl + / (or Cmd + / on Mac).
+It automatically detects and overrides any `<input name="s">`. You can also trigger the modal by triple-clicking, pressing Ctrl + / (or Cmd + / on Mac), or visiting a URL with `#search` or `?modal=search`.
+
+= Can I open the modal and prefill a search term via URL? =  
+Yes. Use `?modal=search&term=your+keyword` in the URL to auto-open the modal and prefill the input. The search will start automatically.
 
 = Is voice input supported? =  
 Yes. If supported by the browser, it uses the built-in `SpeechRecognition` API for microphone input.
@@ -301,10 +309,21 @@ Yes. If you turn off all three triggers (input focus, Ctrl + /, and triple-click
 = What are slash commands? =  
 Slash commands are special quick actions you can type like `/recent`, `/id 123`, or `/tag wordpress`. They let you filter or jump directly without typing a keyword.
 
+= Can I disable slash commands completely? =  
+Yes. There’s a toggle in the admin settings to turn off all slash command functionality.
+
 = Can I override the search template? =  
 No need — this plugin uses a modal and doesn’t require template overrides. All results are rendered via JavaScript.
 
 == Changelog ==
+
+= 1.4.2 – May 24, 2025 =
+- Improved keyboard navigation UX and modal interaction
+- Added live dropdown suggestions when typing slash commands (e.g., `/re...`)
+- New admin setting to completely disable all slash commands
+- Added support for deep linking via `?modal=search&term=...`
+- Auto-open modal and prefill command term from URL
+- Minor JS improvements and full accessibility polish
 
 = 1.4.1 – May 23, 2025 =
 - Extended slash command system: added `/related`, `/read`, `/random`, `/categories`, `/tags`, `/help`, `/clear`, and `/reset`

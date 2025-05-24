@@ -197,3 +197,9 @@ msgstr ""
 
 msgid "Filter by date (Y, Y/m, or Y/m/d)"
 msgstr ""
+
+msgid "Enable Slash Commands?"
+msgstr ""
+
+msgid "Allow search commands starting with \"/\" such as /recent, /id, /tag, etc."
+msgstr ""

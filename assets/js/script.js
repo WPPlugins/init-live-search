@@ -13,7 +13,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderSuggestions() {
         const keywords = (InitPluginSuiteLiveSearch.suggested || []).filter(k => k.trim().length);
         if (!keywords.length) {
-            suggestionBox.remove();
+            suggestionBox.innerHTML = '';
+            suggestionBox.style.display = 'none';
             return;
         }
 
@@ -21,6 +22,7 @@ document.addEventListener('DOMContentLoaded', function () {
             `<span class="ils-suggest-pill" role="button" tabindex="0">${keyword}</span>`
         ).join('');
 
+        suggestionBox.classList.remove('ils-command-list');
         suggestionBox.style.display = 'flex';
 
         suggestionBox.querySelectorAll('.ils-suggest-pill').forEach(pill => {
@@ -33,9 +35,47 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    let commandIndex = -1;
+    let suggestionIndex = -1;
+
+    function renderSlashCommandList(matched) {
+        const allCommands = InitPluginSuiteLiveSearch.commands || {};
+
+        const oldIndex = commandIndex;
+
+        suggestionBox.innerHTML = matched.map(key => `
+            <div class="ils-command-item" data-command="/${key}" role="option" tabindex="0">
+                <code class="ils-command-code">/${key}</code>
+                <span class="ils-command-desc">${allCommands[key]}</span>
+            </div>
+        `).join('');
+
+        suggestionBox.classList.add('ils-command-list');
+        suggestionBox.style.display = 'block';
+
+        resultsContainer.innerHTML = '';
+
+        const items = Array.from(suggestionBox.querySelectorAll('.ils-command-item'));
+
+        commandIndex = (oldIndex >= 0 && oldIndex < items.length) ? oldIndex : 0;
+
+        items.forEach((item, index) => {
+            item.classList.toggle('active', index === commandIndex);
+            item.addEventListener('click', () => {
+                inputSearch.value = item.getAttribute('data-command') + ' ';
+                inputSearch.focus();
+                handleSearch();
+            });
+        });
+    }
+
     function createModal() {
+        let isRecognizing = false;
+
         modal = document.createElement('div');
         modal.id = 'ils-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
 
         const theme = (window.InitPluginSuiteLiveSearchConfig && window.InitPluginSuiteLiveSearchConfig.theme) || '';
         if (theme === 'dark') modal.classList.add('dark');
@@ -71,11 +111,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 inputSearch.value = '';
                 inputSearch.dispatchEvent(new Event('input'));
                 inputSearch.focus();
+                updateSearchIcon(false);
             }
         });
 
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRecognition && InitPluginSuiteLiveSearch.enable_voice) {
+            const voiceAutoRestart = InitPluginSuiteLiveSearch.voice_auto_restart === true;
+            const voiceAutoStop = InitPluginSuiteLiveSearch.voice_auto_stop !== false;
             const voiceBtn = document.createElement('button');
             voiceBtn.className = 'ils-voice';
             voiceBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 1920 1920" fill="currentColor"><path d="M960.3 96.8a339 339 0 0 0-338.8 338.9v484c0 187 152 339 338.8 339s338.9-152 338.9-339v-484c0-186.9-152-338.9-338.9-338.9M427.8 710v233.4c0 293.6 239 532.5 532.5 532.5 293.6 0 532.5-239 532.5-532.5V710h96.8v233.4a630 630 0 0 1-580.9 627.5v252.3h242v96.8H670v-96.8h242v-252.3a630 630 0 0 1-581-627.5V710zM960.3 0A436 436 0 0 1 1396 435.7v484a436 436 0 0 1-435.7 435.7 436 436 0 0 1-435.7-435.6V435.7A436 436 0 0 1 960.3 0" fill-rule="evenodd"/></svg>';
@@ -104,11 +147,35 @@ document.addEventListener('DOMContentLoaded', function () {
                 console.warn('Voice recognition error:', event.error);
             };
 
+            recognition.onend = function() {
+                isRecognizing = false;
+                if (voiceAutoRestart && !voiceAutoStop) {
+                    try {
+                        recognition.start();
+                        isRecognizing = true;
+                    } catch (e) {
+                        console.warn('Speech recognition already started or blocked.');
+                    }
+                }
+            };
+
             voiceBtn.addEventListener('click', () => {
                 try {
                     recognition.start();
+                    isRecognizing = true;
                 } catch (e) {
                     console.warn('Speech recognition already started.');
+                }
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && isRecognizing) {
+                    try {
+                        recognition.stop();
+                        isRecognizing = false;
+                    } catch (e) {
+                        console.warn('Failed to stop recognition:', e);
+                    }
                 }
             });
         }
@@ -134,69 +201,121 @@ document.addEventListener('DOMContentLoaded', function () {
         inputSearch.addEventListener('input', () => {
             const term = inputSearch.value.trim();
 
-            if (term.length) {
-                btnSearch.classList.add('ils-clear-active');
-                btnSearch.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 9h18v11h-9"/><path d="M8 4 3 9l5 5"/></svg>';
-            } else {
-                btnSearch.classList.remove('ils-clear-active');
-                btnSearch.innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20"><circle fill="none" stroke="currentColor" stroke-width="1.1" cx="9" cy="9" r="7"></circle><path fill="none" stroke="currentColor" stroke-width="1.1" d="M14,14 L18,18 L14,14 Z"></path></svg>`;
-            }
+            updateSearchIcon(term.length > 0);
         });
 
         modalInitialized = true;
 
         let selectedIndex = -1;
-        let resultItems = [];
-
-        inputSearch.addEventListener("keydown", function (e) {
-            const term = inputSearch.value.trim();
-            resultItems = Array.from(resultsContainer.querySelectorAll('.ils-item'));
-
-            if (e.key === "Enter") {
-                e.preventDefault();
-
-                if (hiddenUrl.value) {
-                    window.location.href = hiddenUrl.value;
-                } else if (term.length >= 2) {
-                    window.location.href = "/?s=" + encodeURIComponent(term);
-                }
-            }
-
-            if (resultItems.length === 0) return;
-
-            if (e.key === "ArrowDown") {
-                e.preventDefault();
-                selectedIndex = (selectedIndex + 1) % resultItems.length;
-                updateSelection();
-            }
-
-            if (e.key === "ArrowUp") {
-                e.preventDefault();
-                selectedIndex = (selectedIndex - 1 + resultItems.length) % resultItems.length;
-                updateSelection();
-            }
-        });
-
-        function updateSelection() {
-            resultItems.forEach((item, index) => {
-                if (index === selectedIndex) {
-                    item.classList.add("active");
-                    item.setAttribute("aria-selected", "true");
-                    const title = item.getAttribute("data-title");
-                    const url = item.getAttribute("data-url");
-                    inputSearch.value = title;
-                    hiddenUrl.value = url;
-                } else {
-                    item.classList.remove("active");
-                    item.setAttribute("aria-selected", "false");
-                }
-            });
-        }
 
         suggestionBox = modal.querySelector('.ils-suggestions');
 
         renderSuggestions();
 
+        function getVisibleResultItems() {
+            return Array.from(resultsContainer.querySelectorAll('.ils-item'))
+                .filter(item => item.style.display !== 'none');
+        }
+
+        inputSearch.addEventListener('keydown', (e) => {
+            const isCommandList = suggestionBox.classList.contains('ils-command-list');
+            const isSuggestionVisible = suggestionBox.style.display === 'flex';
+            const hasResults = resultsContainer.querySelectorAll('.ils-item').length > 0;
+
+            if (isCommandList && !hasResults) {
+                const items = Array.from(suggestionBox.querySelectorAll('.ils-command-item'));
+                if (!items.length) return;
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    commandIndex = (commandIndex + 1) % items.length;
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    commandIndex = (commandIndex - 1 + items.length) % items.length;
+                } else if (e.key === 'Enter') {
+                    if (commandIndex >= 0 && commandIndex < items.length) {
+                        e.preventDefault();
+                        const cmd = items[commandIndex].getAttribute('data-command');
+                        inputSearch.value = cmd + ' ';
+                        suggestionBox.innerHTML = '';
+                        suggestionBox.classList.remove('ils-command-list');
+                        suggestionBox.style.display = 'none';
+                        inputSearch.focus();
+                        handleSearch();
+                    }
+                    return;
+                }
+
+                items.forEach((item, index) => {
+                    item.classList.toggle('active', index === commandIndex);
+                });
+
+                return;
+            }
+
+            if (isSuggestionVisible && !hasResults) {
+                const pills = Array.from(suggestionBox.querySelectorAll('.ils-suggest-pill'));
+                if (!pills.length) return;
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    suggestionIndex = (suggestionIndex + 1) % pills.length;
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    suggestionIndex = (suggestionIndex - 1 + pills.length) % pills.length;
+                } else if (e.key === 'Enter') {
+                    if (suggestionIndex >= 0 && suggestionIndex < pills.length) {
+                        e.preventDefault();
+                        const text = pills[suggestionIndex].textContent;
+                        inputSearch.value = text;
+                        suggestionIndex = -1;
+                        inputSearch.dispatchEvent(new Event('input'));
+                        inputSearch.focus();
+                        handleSearch();
+                    }
+                    return;
+                } else {
+                    suggestionIndex = -1;
+                    return;
+                }
+
+                pills.forEach((pill, index) => {
+                    pill.classList.toggle('active', index === suggestionIndex);
+                });
+
+                return;
+            }
+
+            const resultItems = getVisibleResultItems();
+            if (!resultItems.length) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                selectedIndex = (selectedIndex + 1) % resultItems.length;
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                selectedIndex = (selectedIndex - 1 + resultItems.length) % resultItems.length;
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (hiddenUrl.value) {
+                    selectedIndex = -1;
+                    window.location.href = hiddenUrl.value;
+                }
+                return;
+            }
+
+            resultItems.forEach((item, index) => {
+                if (index === selectedIndex) {
+                    item.classList.add("active");
+                    item.setAttribute("aria-selected", "true");
+                    item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    hiddenUrl.value = item.getAttribute("data-url");
+                } else {
+                    item.classList.remove("active");
+                    item.setAttribute("aria-selected", "false");
+                }
+            });
+        });
     }
 
     function openModal() {
@@ -217,7 +336,20 @@ document.addEventListener('DOMContentLoaded', function () {
         resultsContainer.innerHTML = '';
         inputSearch.value = '';
         hiddenUrl.value = '';
+        suggestionBox.classList.remove('ils-command-list');
         suggestionBox.style.display = 'flex';
+        selectedIndex = -1;
+        commandIndex = -1;
+        suggestionIndex = -1;
+
+        if (typeof recognition !== 'undefined' && isRecognizing) {
+            try {
+                recognition.abort();
+                isRecognizing = false;
+            } catch (e) {
+                console.warn('Failed to abort recognition:', e);
+            }
+        }
     }
 
     function parseSlashCommand(term) {
@@ -498,6 +630,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (suggestionBox) {
                         suggestionBox.appendChild(fragment);
                         resultsContainer.innerHTML = '';
+                        suggestionBox.classList.remove('ils-command-list');
                         suggestionBox.style.display = 'flex';
                     }
                 })
@@ -622,26 +755,40 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function renderResults(data) {
+        resultsContainer.innerHTML = '';
+
         if (!data.length) {
             resultsContainer.innerHTML = `<p class="ils-empty">${InitPluginSuiteLiveSearch.i18n.no_results}</p>`;
             return;
         }
 
-        resultsContainer.innerHTML = data.map(item => {
-            const finalUrl = addUtm(item.url);
-            return `
-                <a href="${finalUrl}" class="ils-item" data-url="${finalUrl}" data-title="${stripHtml(item.title)}" data-category="${item.category || ''}">
-                    <div class="ils-thumb">
-                        <img src="${item.thumb}" alt="">
-                    </div>
-                    <div class="ils-meta">
-                        <div class="ils-title">${item.title}</div>
-                        <div class="ils-info">${[item.date, item.type].filter(Boolean).join(' &middot; ')}</div>
-                    </div>
-                </a>
-            `;
-        }).join('');
+        const fragment = document.createDocumentFragment();
 
+        data.forEach(item => {
+            const finalUrl = addUtm(item.url);
+            const a = document.createElement('a');
+            a.href = finalUrl;
+            a.className = 'ils-item';
+            a.setAttribute('data-url', finalUrl);
+            a.setAttribute('data-title', stripHtml(item.title));
+            a.setAttribute('data-category', item.category || '');
+
+            a.innerHTML = `
+                <div class="ils-thumb">
+                    <img src="${item.thumb}" alt="">
+                </div>
+                <div class="ils-meta">
+                    <div class="ils-title">${item.title}</div>
+                    <div class="ils-info">${[item.date, item.type].filter(Boolean).join(' &middot; ')}</div>
+                </div>
+            `;
+
+            fragment.appendChild(a);
+        });
+
+        resultsContainer.appendChild(fragment);
+
+        // Gợi ý category filter
         const categories = [...new Set(data.map(item => item.category).filter(Boolean))];
         if (!categories.length) return;
 
@@ -649,6 +796,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <span class="ils-suggest-pill active" data-filter="*">${InitPluginSuiteLiveSearch.i18n.all}</span>
             ${categories.map(cat => `<span class="ils-suggest-pill" data-filter="${cat}">${cat}</span>`).join('')}
         `;
+        suggestionBox.classList.remove('ils-command-list');
         suggestionBox.style.display = 'flex';
 
         suggestionBox.querySelectorAll('.ils-suggest-pill').forEach(pill => {
@@ -665,20 +813,42 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function handleSearch() {
+        window.dispatchEvent(new CustomEvent('ils:search-started'));
+
         const term = inputSearch.value.trim();
+
         if (!term.length) {
             renderSuggestions();
             resultsContainer.innerHTML = '';
             return;
         }
 
-        suggestionBox.style.display = 'none';
+        // Slash command prediction
+        if (InitPluginSuiteLiveSearch.enable_slash && term.startsWith('/') && !term.includes(' ')) {
+            const keyword = term.slice(1).toLowerCase();
+            const allCommands = InitPluginSuiteLiveSearch.commands || {};
+            const matched = Object.keys(allCommands).filter(k => k.startsWith(keyword));
 
-        if (term.startsWith('/') && parseSlashCommand(term)) return;
+            if (matched.length === 1 && matched[0] === keyword) {
+                parseSlashCommand(term);
+                return;
+            }
+
+            if (matched.length) {
+                renderSlashCommandList(matched);
+                return;
+            }
+        }
+
+        if (InitPluginSuiteLiveSearch.enable_slash && term.startsWith('/') && parseSlashCommand(term)) return;
+
         if (term.length < 2) {
             resultsContainer.innerHTML = '';
             return;
         }
+
+        suggestionBox.style.display = 'none';
+        resultsContainer.innerHTML = `<p class="ils-loading">${InitPluginSuiteLiveSearch.i18n.loading}</p>`;
 
         const cacheKey = `ils-cache-${term}`;
         if (InitPluginSuiteLiveSearch.use_cache) {
@@ -688,8 +858,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
         }
-
-        resultsContainer.innerHTML = `<p class="ils-loading">${InitPluginSuiteLiveSearch.i18n.loading}</p>`;
 
         fetch(`${InitPluginSuiteLiveSearch.api}?term=${encodeURIComponent(term)}`)
             .then(res => res.json())
@@ -712,7 +880,59 @@ document.addEventListener('DOMContentLoaded', function () {
         };
     }
 
+    function updateSearchIcon(isClear) {
+        btnSearch.classList.toggle('ils-clear-active', isClear);
+        btnSearch.innerHTML = isClear
+            ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 9h18v11h-9"/><path d="M8 4 3 9l5 5"/></svg>' // icon clear
+            : '<svg width="20" height="20" viewBox="0 0 20 20"><circle fill="none" stroke="currentColor" stroke-width="1.1" cx="9" cy="9" r="7"></circle><path fill="none" stroke="currentColor" stroke-width="1.1" d="M14,14 L18,18 L14,14 Z"></path></svg>'; // icon search
+    }
+
     createModal();
+
+    // Auto open modal if URL has #search or ?modal=search
+    if (window.location.hash === '#search' || new URLSearchParams(window.location.search).get('modal') === 'search') {
+        openModal();
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const term = urlParams.get('term');
+        if (term) {
+            setTimeout(() => {
+                inputSearch.value = term.trim();
+                inputSearch.dispatchEvent(new Event('input'));
+            }, 300);
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        const target = e.target.closest('a[href*="modal=search"]');
+        if (target) {
+            const url = new URL(target.href, window.location.origin);
+            const modal = url.searchParams.get('modal');
+            const term = url.searchParams.get('term') || '';
+
+            if (modal === 'search') {
+                e.preventDefault();
+
+                history.pushState(null, '', url.pathname + url.search);
+
+                openModal();
+                if (term.trim() && inputSearch) {
+                    setTimeout(() => {
+                        inputSearch.value = term.trim();
+                        inputSearch.dispatchEvent(new Event('input'));
+                    }, 300);
+                }
+            }
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        const target = e.target.closest('a[href="#init-live-search"]');
+        if (target) {
+            e.preventDefault();
+            openModal();
+        }
+    });
 
     if (InitPluginSuiteLiveSearch?.trigger?.input_focus) {
         document.addEventListener('focusin', function (e) {

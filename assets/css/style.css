@@ -137,6 +137,55 @@
     color: #111;
 }
 
+/* Slash Command */
+.ils-command-list {
+    display: block;
+    padding: 0;
+    margin: 0;
+}
+.ils-command-item {
+    display: flex;
+    gap: 0.75em;
+    align-items: center;
+    padding: 0.6em 1em;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    background: #fff;
+}
+#ils-modal.dark .ils-command-item {
+    background: #1e1e1e;
+    border-color: rgba(255,255,255,0.1);
+}
+.ils-command-item:hover,
+.ils-command-item:focus,
+.ils-command-item.active {
+    background: #f0f0f0;
+    outline: none;
+}
+#ils-modal.dark .ils-command-item:hover,
+#ils-modal.dark .ils-command-item:focus,
+#ils-modal.dark .ils-command-item.active {
+    background: #2a2a2a;
+}
+.ils-command-code {
+    font-family: Consolas, monaco, monospace;
+    color: #f0506e;
+    background: transparent;
+    min-width: 115px;
+    font-size: 16px;
+}
+#ils-modal.dark .ils-command-code {
+    color: #f0506e;
+}
+.ils-command-desc {
+    flex: 1;
+    color: #666;
+    font-size: 16px;
+}
+#ils-modal.dark .ils-command-desc {
+    color: #bbb;
+}
+
 /* Results */
 .ils-results {
     max-height: 60vh;
@@ -196,6 +245,7 @@
     color: var(--ils-color, #eee);
     border-bottom-color: rgba(255, 255, 255, 0.05);
 }
+#ils-modal.dark .ils-item.active,
 #ils-modal.dark .ils-item:hover {
     background: rgba(255, 255, 255, 0.05);
 }

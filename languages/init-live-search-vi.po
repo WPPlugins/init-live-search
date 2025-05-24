@@ -197,3 +197,9 @@ msgstr "Số lượng kết quả tối đa hiển thị trong hộp tìm kiếm
 
 msgid "Filter by date (Y, Y/m, or Y/m/d)"
 msgstr "Lọc theo ngày (Y, Y/m hoặc Y/m/d)"
+
+msgid "Enable Slash Commands?"
+msgstr "Bật Slash Command?"
+
+msgid "Allow search commands starting with \"/\" such as /recent, /id, /tag, etc."
+msgstr "Cho phép sử dụng các lệnh tìm kiếm bắt đầu bằng dấu \"/\" như /recent, /id, /tag, v.v."
