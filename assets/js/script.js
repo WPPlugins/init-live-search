@@ -2,10 +2,17 @@ document.addEventListener('DOMContentLoaded', function () {
     const trigger = InitPluginSuiteLiveSearch?.trigger || {};
     const input = document.querySelector('input[name="s"]');
 
-    if (!input && trigger.input_focus && !trigger.triple_click && !trigger.ctrl_slash) return;
+    if (!trigger.input_focus && !trigger.triple_click && !trigger.ctrl_slash) return;
 
     let modalInitialized = false;
-    let modal, overlay, resultsContainer, closeButton, inputSearch, hiddenUrl, suggestionBox;
+    let modalCreated = false;
+    let modal, overlay, resultsContainer, closeButton, inputSearch, hiddenUrl, suggestionBox, btnSearch, recognition;
+
+    let currentCommand = null;
+    let currentPage = 1;
+    let hasMoreResults = true;
+    let isLoadingMore = false;
+    let activeFilter = '*';
 
     const isMobile = /Mobi|Android/i.test(navigator.userAgent);
     const delay = isMobile ? (InitPluginSuiteLiveSearch.debounce * 1.5) : InitPluginSuiteLiveSearch.debounce;
@@ -31,6 +38,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 inputSearch.dispatchEvent(new Event('input'));
                 inputSearch.focus();
                 handleSearch();
+                suggestionBox.style.display = 'none';
             });
         });
     }
@@ -69,8 +77,11 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    let isRecognizing = false;
+
     function createModal() {
-        let isRecognizing = false;
+        if (modalCreated) return;
+        modalCreated = true;
 
         modal = document.createElement('div');
         modal.id = 'ils-modal';
@@ -91,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="ils-content">
                 <button class="ils-search"><svg width="20" height="20" viewBox="0 0 20 20"><circle fill="none" stroke="currentColor" stroke-width="1.1" cx="9" cy="9" r="7"></circle><path fill="none" stroke="currentColor" stroke-width="1.1" d="M14,14 L18,18 L14,14 Z"></path></svg></button>
                 <button class="ils-close"><svg width="20" height="20" viewBox="0 0 24 24"><path d="m21 21-9-9m0 0L3 3m9 9 9-9m-9 9-9 9" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <input type="text" class="ils-input" placeholder="${InitPluginSuiteLiveSearch.i18n.placeholder}" aria-label="Search input" maxlength="100" />
+                <input type="text" id="init-live-search-input" class="ils-input" placeholder="${InitPluginSuiteLiveSearch.i18n.placeholder}" aria-label="Search input" maxlength="100" />
                 <input type="hidden" class="ils-hidden-url" />
                 <div class="ils-suggestions" role="region" aria-label="Search suggestions"></div>
                 <div class="ils-results" aria-label="Search Results"></div>
@@ -124,7 +135,7 @@ document.addEventListener('DOMContentLoaded', function () {
             voiceBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 1920 1920" fill="currentColor"><path d="M960.3 96.8a339 339 0 0 0-338.8 338.9v484c0 187 152 339 338.8 339s338.9-152 338.9-339v-484c0-186.9-152-338.9-338.9-338.9M427.8 710v233.4c0 293.6 239 532.5 532.5 532.5 293.6 0 532.5-239 532.5-532.5V710h96.8v233.4a630 630 0 0 1-580.9 627.5v252.3h242v96.8H670v-96.8h242v-252.3a630 630 0 0 1-581-627.5V710zM960.3 0A436 436 0 0 1 1396 435.7v484a436 436 0 0 1-435.7 435.7 436 436 0 0 1-435.7-435.6V435.7A436 436 0 0 1 960.3 0" fill-rule="evenodd"/></svg>';
             inputSearch.insertAdjacentElement('beforebegin', voiceBtn);
 
-            const recognition = new SpeechRecognition();
+            recognition = new SpeechRecognition();
             const langMap = {
                 vi: 'vi-VN',
                 en: 'en-US',
@@ -205,6 +216,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         modalInitialized = true;
+
+        resultsContainer.addEventListener('scroll', () => {
+            const threshold = 200;
+            if (resultsContainer.scrollTop + resultsContainer.clientHeight >= resultsContainer.scrollHeight - threshold) {
+                loadMoreResults();
+            }
+        });
 
         let selectedIndex = -1;
 
@@ -316,6 +334,94 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
         });
+
+        let loadMoreTimer;
+
+        function loadMoreResults() {
+            if (loadMoreTimer) return;
+
+            loadMoreTimer = setTimeout(() => {
+                loadMoreTimer = null;
+
+                if (!currentCommand || isLoadingMore || !hasMoreResults) return;
+
+                if (activeFilter !== '*') return;
+
+                isLoadingMore = true;
+                currentPage++;
+
+                if (currentCommand.cmd === 'read') {
+                    loadMoreRead();
+                    return;
+                }
+
+                let url = `${InitPluginSuiteLiveSearch.api.replace('/search', `/${currentCommand.cmd}`)}?${currentCommand.param}=${encodeURIComponent(currentCommand.arg)}&page=${currentPage}&exclude=${InitPluginSuiteLiveSearch.post_id || 0}`;
+
+                if (currentCommand.cmd === 'tax' && currentCommand.term) {
+                    url += `&term=${encodeURIComponent(currentCommand.term)}`;
+                }
+
+                fetch(url)
+                    .then(res => res.json())
+                    .then(data => {
+                        isLoadingMore = false;
+                        if (!Array.isArray(data) || data.length === 0) {
+                            hasMoreResults = false;
+                            return;
+                        }
+
+                        if (data.length < 10) hasMoreResults = false;
+
+                        const prev = Array.from(resultsContainer.querySelectorAll('.ils-item'))
+                            .map(el => el.getAttribute('data-url'));
+
+                        const fresh = data.filter(item => !prev.includes(item.url));
+                        if (fresh.length) {
+                            renderResults(fresh, true);
+                        }
+                    })
+                    .catch(() => {
+                        isLoadingMore = false;
+                        hasMoreResults = false;
+                    });
+            }, 200);
+        }
+    }
+
+    function loadMoreRead() {
+        const start = (currentPage - 1) * 10;
+        const end = start + 10;
+        const ids = currentCommand.allReadIds?.slice(start, end) || [];
+
+        if (!ids.length) {
+            hasMoreResults = false;
+            return;
+        }
+
+        fetch(`${InitPluginSuiteLiveSearch.api.replace('/search', '/read')}?ids=${ids.join(',')}`)
+            .then(res => res.json())
+            .then(data => {
+                isLoadingMore = false;
+
+                if (!Array.isArray(data) || data.length === 0) {
+                    hasMoreResults = false;
+                    return;
+                }
+
+                if (data.length < 10) hasMoreResults = false;
+
+                const prev = Array.from(resultsContainer.querySelectorAll('.ils-item'))
+                    .map(el => el.getAttribute('data-url'));
+
+                const fresh = data.filter(item => !prev.includes(item.url));
+                if (fresh.length) {
+                    renderResults(fresh, true);
+                }
+            })
+            .catch(() => {
+                isLoadingMore = false;
+                hasMoreResults = false;
+            });
     }
 
     function openModal() {
@@ -328,6 +434,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 inputSearch.select();
             }
             inputSearch.focus();
+            window.dispatchEvent(new Event('ils:modal-opened'));
         }, 100);
     }
 
@@ -350,6 +457,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 console.warn('Failed to abort recognition:', e);
             }
         }
+
+        window.dispatchEvent(new Event('ils:modal-closed'));
     }
 
     function parseSlashCommand(term) {
@@ -361,7 +470,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (cmd === 'clear') {
             try {
-                localStorage.clear();
+                const prefix = 'ils-cache-';
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const key = localStorage.key(i);
+                    if (key && key.startsWith(prefix)) {
+                        localStorage.removeItem(key);
+                    }
+                }
                 showMessage(InitPluginSuiteLiveSearch.i18n.cache_cleared);
             } catch (e) {
                 showMessage(InitPluginSuiteLiveSearch.i18n.cache_failed);
@@ -423,6 +538,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (InitPluginSuiteLiveSearch.use_cache) {
                 const cached = localStorage.getItem(cacheKey);
                 if (cached) {
+                    setCommand('recent');
                     renderResults(JSON.parse(cached));
                     return true;
                 }
@@ -441,6 +557,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (InitPluginSuiteLiveSearch.use_cache) {
                         localStorage.setItem(cacheKey, JSON.stringify(data));
                     }
+                    setCommand('recent');
                     renderResults(data);
                 })
                 .catch(() => {
@@ -517,6 +634,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const cached = localStorage.getItem(cacheKey);
                 if (cached) {
                     try {
+                        setCommand('related', 'title', pageTitle);
                         renderResults(JSON.parse(cached));
                         return true;
                     } catch (e) {
@@ -538,6 +656,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         localStorage.setItem(cacheKey, JSON.stringify(data));
                     }
 
+                    setCommand('related', 'title', pageTitle);
+
                     renderResults(data);
                 })
                 .catch(() => {
@@ -549,33 +669,36 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (cmd === 'read') {
             const prefix = 'init_rp_';
-            const keys = Object.keys(localStorage)
+            const allKeys = Object.keys(localStorage)
                 .filter(k => k.startsWith(prefix))
-                .reverse()
-                .slice(0, 10);
+                .map(k => ({
+                    key: k,
+                    time: parseInt(localStorage.getItem(k), 10)
+                }))
+                .filter(item => !isNaN(item.time))
+                .sort((a, b) => b.time - a.time); // mới nhất trước
 
-            if (!keys.length) {
-                showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
-                return true;
-            }
-
-            const postIds = keys
-                .map(k => parseInt(k.replace(prefix, ''), 10))
+            const allReadIds = allKeys
+                .map(item => parseInt(item.key.replace(prefix, ''), 10))
                 .filter(id => id > 0);
 
-            if (!postIds.length) {
+            if (!allReadIds.length) {
                 showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
                 return true;
             }
 
+            const firstIds = allReadIds.slice(0, 10);
+
             const endpoint = InitPluginSuiteLiveSearch.api.replace('/search', '/read');
-            fetch(endpoint + '?ids=' + postIds.join(','))
+            fetch(endpoint + '?ids=' + firstIds.join(','))
                 .then(res => res.json())
                 .then(data => {
                     if (!Array.isArray(data) || data.length === 0) {
                         showMessage(InitPluginSuiteLiveSearch.i18n.no_results);
                         return;
                     }
+
+                    setCommand('read', '', '', { allReadIds }); // lưu danh sách vào command
                     renderResults(data);
                 })
                 .catch(() => {
@@ -649,6 +772,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const cached = localStorage.getItem(cacheKey);
                 if (cached) {
                     try {
+                        setCommand('date', 'value', normalized);
                         renderResults(JSON.parse(cached));
                         return true;
                     } catch (e) {
@@ -672,6 +796,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (InitPluginSuiteLiveSearch.use_cache) {
                         localStorage.setItem(cacheKey, JSON.stringify(data));
                     }
+
+                    setCommand('date', 'value', normalized);
+
                     renderResults(data);
                 })
                 .catch(() => {
@@ -692,6 +819,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const cached = localStorage.getItem(cacheKey);
                 if (cached) {
                     try {
+                        setCommand('tax', 'taxonomy', cmd, { term: arg });
                         renderResults(JSON.parse(cached));
                         return true;
                     } catch (e) {
@@ -726,6 +854,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         localStorage.setItem(cacheKey, JSON.stringify(data));
                     }
 
+                    setCommand('tax', 'taxonomy', cmd, { term: arg });
+
                     renderResults(data);
                 })
                 .catch(() => {
@@ -736,6 +866,12 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         return false; // not a valid slash command
+    }
+
+    function setCommand(cmd, param = '', arg = '', extra = {}) {
+        currentCommand = { cmd, param, arg, ...extra };
+        currentPage = 1;
+        hasMoreResults = true;
     }
 
     function showMessage(msg) {
@@ -754,8 +890,10 @@ document.addEventListener('DOMContentLoaded', function () {
         return url.includes('?') ? `${url}&${utm}` : `${url}?${utm}`;
     }
 
-    function renderResults(data) {
-        resultsContainer.innerHTML = '';
+    function renderResults(data, append = false) {
+        if (!append) {
+            resultsContainer.innerHTML = '';
+        }
 
         if (!data.length) {
             resultsContainer.innerHTML = `<p class="ils-empty">${InitPluginSuiteLiveSearch.i18n.no_results}</p>`;
@@ -775,7 +913,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             a.innerHTML = `
                 <div class="ils-thumb">
-                    <img src="${item.thumb}" alt="">
+                    <img src="${item.thumb}" onerror="this.src='${InitPluginSuiteLiveSearch.default_thumb}'" alt="">
                 </div>
                 <div class="ils-meta">
                     <div class="ils-title">${item.title}</div>
@@ -788,7 +926,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         resultsContainer.appendChild(fragment);
 
-        // Gợi ý category filter
         const categories = [...new Set(data.map(item => item.category).filter(Boolean))];
         if (!categories.length) return;
 
@@ -802,22 +939,41 @@ document.addEventListener('DOMContentLoaded', function () {
         suggestionBox.querySelectorAll('.ils-suggest-pill').forEach(pill => {
             pill.addEventListener('click', () => {
                 const filter = pill.getAttribute('data-filter');
+
+                if (filter === activeFilter) return;
+
+                activeFilter = filter;
+
                 resultsContainer.querySelectorAll('.ils-item').forEach(item => {
                     const itemCat = item.getAttribute('data-category') || '';
                     item.style.display = (filter === '*' || itemCat === filter) ? '' : 'none';
                 });
+
                 suggestionBox.querySelectorAll('.ils-suggest-pill').forEach(p => p.classList.remove('active'));
                 pill.classList.add('active');
             });
         });
+
+        window.dispatchEvent(new CustomEvent('ils:results-loaded', {
+            detail: {
+                count: data.length,
+                append: append,
+                command: currentCommand
+            }
+        }));
     }
 
     function handleSearch() {
         window.dispatchEvent(new CustomEvent('ils:search-started'));
 
+        currentCommand = null;
+        currentPage = 1;
+        isLoadingMore = false;
+
         const term = inputSearch.value.trim();
 
         if (!term.length) {
+            hasMoreResults = false;
             renderSuggestions();
             resultsContainer.innerHTML = '';
             return;
@@ -843,6 +999,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (InitPluginSuiteLiveSearch.enable_slash && term.startsWith('/') && parseSlashCommand(term)) return;
 
         if (term.length < 2) {
+            hasMoreResults = false;
             resultsContainer.innerHTML = '';
             return;
         }
@@ -854,6 +1011,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (InitPluginSuiteLiveSearch.use_cache) {
             const cached = localStorage.getItem(cacheKey);
             if (cached) {
+                setCommand('search', 'term', term);
                 renderResults(JSON.parse(cached));
                 return;
             }
@@ -862,12 +1020,22 @@ document.addEventListener('DOMContentLoaded', function () {
         fetch(`${InitPluginSuiteLiveSearch.api}?term=${encodeURIComponent(term)}`)
             .then(res => res.json())
             .then(data => {
+                if (!Array.isArray(data) || data.length === 0) {
+                    hasMoreResults = false;
+                    resultsContainer.innerHTML = `<p class="ils-empty">${InitPluginSuiteLiveSearch.i18n.no_results}</p>`;
+                    return;
+                }
+
                 if (InitPluginSuiteLiveSearch.use_cache) {
                     localStorage.setItem(cacheKey, JSON.stringify(data));
                 }
+
+                setCommand('search', 'term', term);
+
                 renderResults(data);
             })
             .catch(() => {
+                hasMoreResults = false;
                 resultsContainer.innerHTML = `<p class="ils-error">${InitPluginSuiteLiveSearch.i18n.error}</p>`;
             });
     }
@@ -886,8 +1054,6 @@ document.addEventListener('DOMContentLoaded', function () {
             ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 9h18v11h-9"/><path d="M8 4 3 9l5 5"/></svg>' // icon clear
             : '<svg width="20" height="20" viewBox="0 0 20 20"><circle fill="none" stroke="currentColor" stroke-width="1.1" cx="9" cy="9" r="7"></circle><path fill="none" stroke="currentColor" stroke-width="1.1" d="M14,14 L18,18 L14,14 Z"></path></svg>'; // icon search
     }
-
-    createModal();
 
     // Auto open modal if URL has #search or ?modal=search
     if (window.location.hash === '#search' || new URLSearchParams(window.location.search).get('modal') === 'search') {

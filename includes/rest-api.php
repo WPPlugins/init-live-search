@@ -89,7 +89,9 @@ function init_plugin_suite_live_search_get_results($term, $args = []) {
                 : 10
         );
 
-    // If force_ids are present, ignore the entire search query
+    $paged = (!empty($args['paged']) && is_numeric($args['paged']) && $args['paged'] > 1) ? (int)$args['paged'] : 1;
+    $offset = ($paged - 1) * $limit;
+
     if (!empty($args['force_ids']) && is_array($args['force_ids'])) {
         $post_ids = array_map('absint', $args['force_ids']);
     } else {
@@ -103,11 +105,11 @@ function init_plugin_suite_live_search_get_results($term, $args = []) {
         $placeholders = implode(', ', array_fill(0, count($post_types), '%s'));
 
         $cache_key = 'init_plugin_suite_live_search_' . md5($term . serialize($post_types) . $search_mode . $limit);
-        $post_ids = wp_cache_get($cache_key, 'init_plugin_suite_live_search');
+        $post_ids = ($paged === 1) ? wp_cache_get($cache_key, 'init_plugin_suite_live_search') : false;
 
         if ($post_ids === false) {
             $post_ids = init_plugin_suite_live_search_get_post_ids_by_mode(
-                $wpdb, $term, $like, $post_types, $placeholders, $search_mode, $limit
+                $wpdb, $term, $like, $post_types, $placeholders, $search_mode, 200
             );
 
             $enable_fallback = isset($args['enable_fallback'])
@@ -122,7 +124,7 @@ function init_plugin_suite_live_search_get_results($term, $args = []) {
                     $new_term = implode(' ', $words);
                     $like_new = '%' . $wpdb->esc_like($new_term) . '%';
                     $post_ids = init_plugin_suite_live_search_get_post_ids_by_mode(
-                        $wpdb, $new_term, $like_new, $post_types, $placeholders, $search_mode, $limit
+                        $wpdb, $new_term, $like_new, $post_types, $placeholders, $search_mode, 200
                     );
                     $cut_attempts++;
                 }
@@ -132,17 +134,18 @@ function init_plugin_suite_live_search_get_results($term, $args = []) {
                     foreach ($bi_terms as $bi_term) {
                         $like_bi = '%' . $wpdb->esc_like($bi_term) . '%';
                         $more_ids = init_plugin_suite_live_search_get_post_ids_by_mode(
-                            $wpdb, $bi_term, $like_bi, $post_types, $placeholders, $search_mode, $limit
+                            $wpdb, $bi_term, $like_bi, $post_types, $placeholders, $search_mode, 200
                         );
                         $post_ids = array_merge($post_ids, $more_ids);
                     }
                     $post_ids = array_unique($post_ids);
-                    $post_ids = array_slice($post_ids, 0, $limit);
                 }
             }
 
             $post_ids = apply_filters('init_plugin_suite_live_search_post_ids', $post_ids, $term, null);
-            wp_cache_set($cache_key, $post_ids, 'init_plugin_suite_live_search', 300);
+            if ($paged === 1) {
+                wp_cache_set($cache_key, $post_ids, 'init_plugin_suite_live_search', 300);
+            }
         }
     }
 
@@ -160,9 +163,9 @@ function init_plugin_suite_live_search_get_results($term, $args = []) {
     }
 
     $results = [];
+    $post_ids_page = array_slice($post_ids, $offset, $limit);
 
-    foreach ($post_ids as $post_id) {
-        // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude
+    foreach ($post_ids_page as $post_id) {
         if (!empty($args['exclude']) && (int)$post_id === (int)$args['exclude']) {
             continue;
         }
@@ -336,11 +339,13 @@ function init_plugin_suite_live_search_recent($request) {
         ? array_map('sanitize_key', $options['post_types'])
         : ['post'];
 
-    $limit = !empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0
+    $per_page = !empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0
         ? (int) $options['max_results']
         : 10;
 
-    $cache_key = 'init_plugin_suite_live_search_recent_' . md5(serialize($post_types) . $limit);
+    $paged = max(1, (int) $request->get_param('page'));
+
+    $cache_key = 'ils_recent_p' . $paged . '_' . md5(serialize($post_types) . $per_page);
     $results = wp_cache_get($cache_key, 'init_plugin_suite_live_search');
 
     if ($results !== false) {
@@ -349,7 +354,8 @@ function init_plugin_suite_live_search_recent($request) {
 
     $args = [
         'post_type'           => $post_types,
-        'posts_per_page'      => $limit,
+        'posts_per_page'      => $per_page,
+        'paged'               => $paged,
         'post_status'         => 'publish',
         'ignore_sticky_posts' => true,
         'orderby'             => 'date',
@@ -366,6 +372,7 @@ function init_plugin_suite_live_search_recent($request) {
         'init_plugin_suite_live_search_default_thumb',
         INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg'
     );
+
     $results = [];
 
     foreach ($query->posts as $post_id) {
@@ -398,32 +405,35 @@ function init_plugin_suite_live_search_date($request) {
     $value = sanitize_text_field($request->get_param('value'));
     if (!$value) return rest_ensure_response([]);
 
-    $args = init_plugin_suite_live_search_parse_date_value($value);
-    if (!$args) return rest_ensure_response([]);
-
-    $cache_key = 'init_plugin_suite_live_search_date_' . md5($value);
-    $cached = wp_cache_get($cache_key, 'init_plugin_suite_live_search');
-    if ($cached !== false) return rest_ensure_response($cached);
+    $date_args = init_plugin_suite_live_search_parse_date_value($value);
+    if (!$date_args) return rest_ensure_response([]);
 
     $options = get_option('init_plugin_suite_live_search_settings', []);
     $post_types = !empty($options['post_types']) && is_array($options['post_types'])
         ? array_map('sanitize_key', $options['post_types'])
         : ['post'];
 
-    $limit = !empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0
+    $per_page = (!empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0)
         ? (int) $options['max_results']
         : 10;
 
+    $paged = max(1, (int) $request->get_param('page'));
+
+    $cache_key = 'ils_date_p' . $paged . '_' . md5($value . serialize($post_types) . $per_page);
+    $cached = wp_cache_get($cache_key, 'init_plugin_suite_live_search');
+    if ($cached !== false) return rest_ensure_response($cached);
+
     $args = array_merge([
         'post_type'           => $post_types,
-        'posts_per_page'      => $limit,
+        'posts_per_page'      => $per_page,
+        'paged'               => $paged,
         'post_status'         => 'publish',
         'ignore_sticky_posts' => true,
         'no_found_rows'       => true,
         'orderby'             => 'date',
         'order'               => 'DESC',
         'fields'              => 'ids',
-    ], $args);
+    ], $date_args);
 
     $args = apply_filters('init_plugin_suite_live_search_query_args', $args, 'date', $request);
 
@@ -482,8 +492,8 @@ function init_plugin_suite_live_search_parse_date_value($value) {
 }
 
 function init_plugin_suite_live_search_tax_query($request) {
-    $taxonomy    = sanitize_key($request->get_param('taxonomy'));
-    $term_input  = sanitize_text_field($request->get_param('term'));
+    $taxonomy   = sanitize_key($request->get_param('taxonomy'));
+    $term_input = sanitize_text_field($request->get_param('term'));
 
     if ($taxonomy === 'tag') {
         $taxonomy = 'post_tag';
@@ -505,25 +515,27 @@ function init_plugin_suite_live_search_tax_query($request) {
         ? array_map('sanitize_key', $options['post_types'])
         : ['post'];
 
-    $limit = !empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0
+    $per_page = (!empty($options['max_results']) && is_numeric($options['max_results']) && $options['max_results'] > 0)
         ? (int) $options['max_results']
         : 10;
 
-    $cache_key = "ils_tax_{$taxonomy}_" . md5($term_id . serialize($post_types) . $limit);
+    $paged = max(1, (int) $request->get_param('page'));
+
+    $cache_key = 'ils_tax_' . $taxonomy . '_p' . $paged . '_' . md5($term_id . serialize($post_types) . $per_page);
     $results = wp_cache_get($cache_key, 'init_plugin_suite_live_search');
     if ($results !== false) {
         return rest_ensure_response($results);
     }
 
-    // WP_Query with tax_query - safe and optimized (limited, cached, no_found_rows)
     $args = [
         'post_type'           => $post_types,
-        'posts_per_page'      => $limit,
+        'posts_per_page'      => $per_page,
+        'paged'               => $paged,
         'post_status'         => 'publish',
         'ignore_sticky_posts' => true,
         'no_found_rows'       => true,
         'fields'              => 'ids',
-        'tax_query' => [[
+        'tax_query'           => [[
             'taxonomy' => $taxonomy,
             'field'    => 'term_id',
             'terms'    => $term_id,
@@ -546,7 +558,7 @@ function init_plugin_suite_live_search_tax_query($request) {
         $thumb_url = $thumb_id ? wp_get_attachment_image_url($thumb_id, 'thumbnail') : $default_thumb;
 
         $post_type_slug = get_post_type($post_id);
-        $post_type_obj = get_post_type_object($post_type_slug);
+        $post_type_obj  = get_post_type_object($post_type_slug);
         $post_type_name = $post_type_obj ? $post_type_obj->labels->singular_name : $post_type_slug;
 
         $terms = get_the_terms($post_id, $taxonomy);
@@ -577,11 +589,27 @@ function init_plugin_suite_live_search_related($request) {
     if (strlen($clean) < 3) return rest_ensure_response([]);
 
     $exclude_id = absint($request->get_param('exclude'));
+    $paged      = max(1, (int) $request->get_param('page'));
+    $can_cache  = ($exclude_id === 0 && $paged === 1);
 
-    return rest_ensure_response(init_plugin_suite_live_search_get_results($clean, [
+    $cache_key = 'ils_related_p' . $paged . '_' . md5($clean);
+    $results = $can_cache ? wp_cache_get($cache_key, 'init_plugin_suite_live_search') : false;
+
+    if ($can_cache && $results !== false) {
+        return rest_ensure_response($results);
+    }
+
+    $results = init_plugin_suite_live_search_get_results($clean, [
         'force_mode' => 'title_excerpt',
-        'exclude' => $exclude_id,
-    ]));
+        'exclude'    => $exclude_id,
+        'paged'      => $paged,
+    ]);
+
+    if ($can_cache) {
+        wp_cache_set($cache_key, $results, 'init_plugin_suite_live_search', 300);
+    }
+
+    return rest_ensure_response($results);
 }
 
 function init_plugin_suite_live_search_get_reading_posts($request) {
