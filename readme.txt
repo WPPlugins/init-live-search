@@ -4,7 +4,7 @@ Tags: live search, ajax search, wordpress search, rest api, slash command
 Requires at least: 5.2  
 Tested up to: 6.8  
 Requires PHP: 7.4  
-Stable tag: 1.4.3  
+Stable tag: 1.5  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -21,7 +21,7 @@ Designed for both blogs and headless sites, it includes optional features like v
 When a user focuses on any `<input name="s">`, a sleek modal appears and instantly displays results — no page reloads, no disruption.
 
 The plugin supports:
-- Keyboard navigation (↑ ↓ Enter Esc)
+- Keyboard navigation (↑ ↓ ← → Enter Esc)
 - Slash commands (e.g. `/recent`, `/id`, `/tag`)
 - Voice input (if supported)
 - Dark mode (`.dark` class or global config)
@@ -29,49 +29,36 @@ The plugin supports:
 
 This plugin is part of the [Init Plugin Suite](https://inithtml.com/init-plugin-suite-bo-plugin-wordpress-toi-gian-manh-me-mien-phi/) — a collection of minimalist, fast, and developer-focused tools for WordPress.
 
-== What’s New in Version 1.4 ==
+GitHub repository: [https://github.com/brokensmile2103/init-live-search](https://github.com/brokensmile2103/init-live-search)
 
-- Introduced and extended slash command system:
-  `/recent`, `/popular`, `/tag`, `/category`, `/date`, `/id`, plus `/related`, `/read`, `/random`, `/categories`, `/tags`, `/help`, `/clear`, `/reset`
-- Smart `/date` parsing: supports `Y`, `Y/m`, and `Y/m/d`
-- `/id` and `/random` allow instant redirection to posts
-- `/read` retrieves recently viewed posts from localStorage (cross-plugin compatible)
-- `/related` finds posts based on current page title
-- `/categories` and `/tags` fetch top terms as filter pills
-- Caching for slash command results using `localStorage`
-- Fully keyboard accessible (Arrow keys + Enter + Esc)
-- Lazy modal initialization for better performance
-- Infinite scroll and pagination support for commands like `/recent`, `/date`, `/tax`, `/read`
-- New developer events: `ils:modal-opened`, `ils:modal-closed`, `ils:results-loaded`, `ils:search-started`
-- Slash command suggestions appear while typing (live `/` autocomplete)
-- Admin toggles for all triggers and voice input
-- Deep linking: supports `?modal=search&term=...`
-- Improved accessibility (ARIA roles, keyboard focus)
-- UI polish: cleaner layout, pill-style suggestions, mobile tap handling
-- Refactored JS: modular, documented, production-ready
+== What’s New in Version 1.5 ==
+
+- Quick Search tooltip: select 2–8 words on any page to trigger instant search
+- `data-ils` attribute: open modal and prefill slash commands from any HTML element
+- New slash commands: `/fav` and `/fav_clear` to manage favorite posts via `localStorage`
+- Favorite system: add or remove posts directly from result list using a star icon
+- Improved command handling: better stateful rendering and reset behavior
+- `hiddenUrl` logic refined to reset when no result is selected
+- Consistent modal trigger behavior across all entry points
+- UX boost on mobile: auto-focus and select search input with keyboard support
+- Codebase optimized for future extensibility with minimal API changes
 
 == Features ==
 
 Everything you expect from a modern live search — and more:
 
 - Live search powered by WordPress REST API (no admin-ajax)
-- Modern modal interface (no theme override required)
+- Clean modal interface that works with any theme
 - Fully keyboard accessible (Arrow keys, Enter, Escape)
-- Slash command support (`/recent`, `/popular`, `/id`, etc.)
-- Fallback to default search if nothing selected
-- Built with pure JavaScript (no jQuery)
-- Optional dark mode (.dark class or global config)
-- Keyword suggestions (manual or auto-generated)
-- Optional result caching via localStorage
-- UTM parameter support for link tracking
-- Voice input support using SpeechRecognition
-- Category filter (client-side only, zero API calls)
-- Settings page for fine-grained control (debounce, post types, fallback, etc.)
-- Supports deep linking: auto-opens the search modal on page load via `#search` or `?modal=search`, with optional `term=...` to prefill the input and trigger search.
-- Lazy initialization for better performance (modal is only created when triggered)
-- Infinite scroll / pagination support for slash commands (e.g. `/recent`, `/date`)
-- Custom event hooks for developers (`ils:modal-opened`, `ils:results-loaded`, etc.)
-- Accessible suggestion system with arrow key navigation and ARIA attributes
+- Slash command system (`/recent`, `/popular`, `/tag`, `/id`, `/fav`, etc.)
+- Favorites support: manage with slash commands or heart icon in results
+- Quick Search tooltip: select text to trigger instant search
+- Voice input support using built-in SpeechRecognition
+- Smart category filter (client-side, no extra API calls)
+- Deep linking: open modal and prefill terms from URL (`?modal=search&term=...`)
+- Custom triggers: Ctrl + /, triple-click, or `data-ils` attribute
+- Optional keyword suggestions (manual or auto-generated)
+- Built with pure JavaScript — no jQuery required
 
 == Dark Mode Support ==
 
@@ -89,17 +76,23 @@ Options: `dark`, `light`, `auto`
 
 == Admin Settings ==
 
-- Choose post types to include in search
-- Set debounce time, max results, and search mode
-- Toggle fallback logic (bigrams/trim)
-- Enable/disable default CSS
-- Enable result caching (localStorage)
-- Define or auto-generate keyword suggestions
-- Add default UTM parameter to result links
+- Choose post types to include in search  
+- Configure modal triggers (input focus, triple click, Ctrl+/)  
+- Enable slash commands (e.g. /recent, /tag, /id)  
+- Set debounce time, max results, and search mode  
+- Toggle fallback logic (bigrams/trim)  
+- Set max words for tooltip search  
+- Enable voice input (SpeechRecognition API)  
+- Enable result caching (localStorage)  
+- Enable/disable default CSS  
+- Define or auto-generate keyword suggestions  
+- Add default UTM parameter to result links  
 
 == Keyboard Navigation ==
 
-- Arrow Up/Down — navigate results
+- Arrow Up / Down — navigate between results
+- Arrow Right — add selected result to favorites (if not already added)
+- Arrow Left — remove selected result from favorites
 - Enter — open selected result or submit
 - Escape — close modal and reset state
 - Slash (/) — start a command instantly (e.g., `/recent`, `/id 123`)
@@ -243,6 +236,9 @@ Yes. There’s a toggle in the admin settings to turn off all slash command func
 = Can I override the search template? =  
 No need — this plugin uses a modal and doesn’t require template overrides. All results are rendered via JavaScript.
 
+= What is Quick Search tooltip? =  
+When you select 2–8 words on any page, a small tooltip appears allowing you to search instantly — no typing required.
+
 == Installation ==
 
 1. Upload the plugin folder to /wp-content/plugins/ or install via the admin panel.
@@ -252,23 +248,33 @@ No need — this plugin uses a modal and doesn’t require template overrides. A
 
 == Changelog ==
 
+= 1.5.0 – May 25, 2025 =
+- Added Quick Search tooltip when selecting 2–8 words of text, allowing instant modal activation
+- Added support for `data-ils` attribute to trigger the modal and prefill slash commands from any HTML element
+- Introduced `/fav` and `/fav_clear` commands to manage favorite posts using `localStorage`
+- Enabled adding/removing favorites directly in the result list via a new star icon
+- Improved internal command handling for better stateful list rendering and filter reset
+- Refined `hiddenUrl` logic to reset properly when no result is selected
+- Unified modal trigger behavior for consistent UX across all entry points
+- Optimized codebase for future extensibility with minimal impact on existing API or markup
+
 = 1.4.3 – May 24, 2025 =
-- Lazy initialization: modal is only created when user triggers search
-- Added `ils:modal-opened` and `ils:modal-closed` events for developer integrations
-- Improved keyboard UX when navigating suggestions and command list
-- Better accessibility: ARIA roles and keyboard behavior polishing
+- Lazy initialization: modal is only created when the user triggers search
+- Added `ils:search-started`, `ils:results-loaded`, `ils:modal-opened` and `ils:modal-closed` events for developer integrations
+- Improved keyboard UX when navigating suggestions and command lists
+- Enhanced accessibility: ARIA roles and keyboard behavior polish
 - Optimized DOM selection and scroll handling for large result sets
 - Fixed minor bugs related to triple-click and voice recognition edge cases
 - Internal cleanup: separated state logic and added inline documentation
-- Final polish for 1.4.x series — ready for production on large-scale content sites.
+- Final polish for 1.4.x series — ready for production on large-scale content sites
 
 = 1.4.2 – May 24, 2025 =
-- Improved keyboard navigation UX and modal interaction
-- Added live dropdown suggestions when typing slash commands (e.g., `/re...`)
-- New admin setting to completely disable all slash commands
+- Improved keyboard navigation UX and modal interactions
+- Added live dropdown suggestions for slash commands (e.g., `/re...`)
+- New admin setting to completely disable slash commands
 - Added support for deep linking via `?modal=search&term=...`
 - Auto-open modal and prefill command term from URL
-- Minor JS improvements and full accessibility polish
+- Minor JS improvements and accessibility enhancements
 
 = 1.4.1 – May 23, 2025 =
 - Extended slash command system: added `/related`, `/read`, `/random`, `/categories`, `/tags`, `/help`, `/clear`, and `/reset`
@@ -276,10 +282,10 @@ No need — this plugin uses a modal and doesn’t require template overrides. A
 - Improved compatibility with Init Reading Position for `/read`
 - Smart highlight and reverse-order support for recently read posts
 - New REST API endpoints for related posts, taxonomy lists, and more
-- Internal command result caching using `localStorage` (e.g. for /date, /tax, /categories)
+- Internal command result caching using `localStorage` (e.g., `/date`, `/tax`, `/categories`)
 - Full internationalization (i18n) for commands and messages
-- UI enhancements and better pill-style suggestion rendering
-- Refactored JS for better modularity and fallback handling
+- UI enhancements and pill-style suggestion rendering
+- Refactored JS for modularity and fallback handling
 
 = 1.4 – May 23, 2025 =
 - Introduced slash command system: supports `/recent`, `/popular`, `/tag`, `/category`, `/date`, and `/id`
@@ -288,15 +294,15 @@ No need — this plugin uses a modal and doesn’t require template overrides. A
 - Unified command parsing and custom REST endpoints
 - More powerful taxonomy and date search handling
 - Optimized all WP_Query calls for performance
-- Internal command result caching (localStorage)
-- New option to toggle individual triggers: Ctrl + /, triple-click, or input focus
+- Internal command result caching (`localStorage`)
+- New options to toggle individual triggers: Ctrl + /, triple-click, or input focus
 - Codebase polish and improved JS architecture
 
 = 1.3 – May 22, 2025 =
 - Triple-click to open modal
-- Keyboard shortcut Ctrl + /
+- Keyboard shortcut: Ctrl + /
 - Display post type name
-- Category filter UI (client-side only, based on returned results)
+- Client-side category filter UI (based on returned results)
 - Clear icon inside search input
 - New developer filter prefix
 
@@ -315,7 +321,8 @@ No need — this plugin uses a modal and doesn’t require template overrides. A
 = 1.0 – May 17, 2025 =
 - Initial release
 - REST API-powered modal search
-- Manual keyword suggestion
+- Manual keyword suggestions
+- No external assets: all icons and fallback thumbnails are inlined SVGs — ultra-fast, zero overhead
 
 == License ==
 

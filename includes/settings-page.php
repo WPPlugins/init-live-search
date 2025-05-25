@@ -24,11 +24,14 @@ function init_plugin_suite_live_search_render_settings_page() {
     $post_types = get_post_types(['public' => true], 'objects');
     ?>
     <div class="wrap">
-        <h1><?php esc_html_e('Init Live Search Settings', 'init-live-search'); ?></h1>
+        <h1 id="init-live-search-settings"><?php esc_html_e('Init Live Search Settings', 'init-live-search'); ?></h1>
         <form method="post" action="options.php">
             <?php settings_fields('init_plugin_suite_live_search_settings_group'); ?>
 
             <table class="form-table" role="presentation">
+                <tr>
+                    <th colspan="2"><h2 id="section-triggers"><?php esc_html_e('Search Triggers', 'init-live-search'); ?></h2></th>
+                </tr>
                 <tr>
                     <th scope="row"><?php esc_html_e('Post Types to Include', 'init-live-search'); ?></th>
                     <td>
@@ -61,6 +64,9 @@ function init_plugin_suite_live_search_render_settings_page() {
                     </td>
                 </tr>
                 <tr>
+                    <th colspan="2"><h2 id="search-behavior"><?php esc_html_e('Search Behavior', 'init-live-search'); ?></h2></th>
+                </tr>
+                <tr>
                     <th scope="row"><?php esc_html_e('Enable Slash Commands?', 'init-live-search'); ?></th>
                     <td>
                         <label>
@@ -68,6 +74,35 @@ function init_plugin_suite_live_search_render_settings_page() {
                             <?php esc_html_e('Allow search commands starting with "/" such as /recent, /id, /tag, etc.', 'init-live-search'); ?>
                         </label>
                     </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Search Mode', 'init-live-search'); ?></th>
+                    <td>
+                        <label>
+                            <input type="radio" name="init_plugin_suite_live_search_settings[search_mode]" value="title" <?php checked(($options['search_mode'] ?? 'title') === 'title'); ?>>
+                            <?php esc_html_e('Title Only', 'init-live-search'); ?>
+                        </label><br>
+                        <label>
+                            <input type="radio" name="init_plugin_suite_live_search_settings[search_mode]" value="title_excerpt" <?php checked(($options['search_mode'] ?? 'title') === 'title_excerpt'); ?>>
+                            <?php esc_html_e('Title and Excerpt', 'init-live-search'); ?>
+                        </label><br>
+                        <label>
+                            <input type="radio" name="init_plugin_suite_live_search_settings[search_mode]" value="title_content" <?php checked(($options['search_mode'] ?? 'title') === 'title_content'); ?>>
+                            <?php esc_html_e('Title, Excerpt and Content', 'init-live-search'); ?>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Enable fallback matching?', 'init-live-search'); ?></th>
+                    <td>
+                        <label>
+                            <input type="checkbox" name="init_plugin_suite_live_search_settings[enable_fallback]" value="1" <?php checked(!isset($options['enable_fallback']) || $options['enable_fallback']); ?>>
+                            <?php esc_html_e('Try trimming or using bigrams if not enough results are found.', 'init-live-search'); ?>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <th colspan="2"><h2 id="performance-ux"><?php esc_html_e('Performance & UX', 'init-live-search'); ?></h2></th>
                 </tr>
                 <tr>
                     <th scope="row"><?php esc_html_e('Debounce Time (ms)', 'init-live-search'); ?></th>
@@ -83,37 +118,18 @@ function init_plugin_suite_live_search_render_settings_page() {
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row"><?php esc_html_e('Search Mode', 'init-live-search'); ?></th>
+                    <th scope="row"><?php esc_html_e('Max Words to Trigger Highlight Search', 'init-live-search'); ?></th>
                     <td>
-                        <label>
-                            <input type="radio" name="init_plugin_suite_live_search_settings[search_mode]" value="title" <?php checked(($options['search_mode'] ?? 'title_content') === 'title'); ?>>
-                            <?php esc_html_e('Title Only', 'init-live-search'); ?>
-                        </label><br>
-                        <label>
-                            <input type="radio" name="init_plugin_suite_live_search_settings[search_mode]" value="title_excerpt" <?php checked(($options['search_mode'] ?? 'title_content') === 'title_excerpt'); ?>>
-                            <?php esc_html_e('Title and Excerpt', 'init-live-search'); ?>
-                        </label><br>
-                        <label>
-                            <input type="radio" name="init_plugin_suite_live_search_settings[search_mode]" value="title_content" <?php checked(($options['search_mode'] ?? 'title_content') === 'title_content'); ?>>
-                            <?php esc_html_e('Title, Excerpt and Content', 'init-live-search'); ?>
-                        </label>
+                        <input type="number" name="init_plugin_suite_live_search_settings[max_select_word]" min="0" max="20" value="<?php echo esc_attr($options['max_select_word'] ?? 8); ?>">
+                        <p class="description"><?php esc_html_e('Set maximum word count allowed to trigger tooltip search on text selection. Set 0 or 1 to disable.', 'init-live-search'); ?></p>
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row"><?php esc_html_e('Enable fallback matching?', 'init-live-search'); ?></th>
+                    <th scope="row"><?php esc_html_e('Enable Voice Input?', 'init-live-search'); ?></th>
                     <td>
                         <label>
-                            <input type="checkbox" name="init_plugin_suite_live_search_settings[enable_fallback]" value="1" <?php checked(!isset($options['enable_fallback']) || $options['enable_fallback']); ?>>
-                            <?php esc_html_e('Try trimming or using bigrams if not enough results are found.', 'init-live-search'); ?>
-                        </label>
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row"><?php esc_html_e('Enqueue default CSS?', 'init-live-search'); ?></th>
-                    <td>
-                        <label>
-                            <input type="checkbox" name="init_plugin_suite_live_search_settings[enqueue_css]" value="1" <?php checked(!isset($options['enqueue_css']) || $options['enqueue_css']); ?>>
-                            <?php esc_html_e('Load the built-in style.css file on the front-end.', 'init-live-search'); ?>
+                            <input type="checkbox" name="init_plugin_suite_live_search_settings[enable_voice]" value="1" <?php checked(!isset($options['enable_voice']) || $options['enable_voice']); ?>>
+                            <?php esc_html_e('Enable microphone input using the SpeechRecognition API (if supported)', 'init-live-search'); ?>
                         </label>
                     </td>
                 </tr>
@@ -127,11 +143,14 @@ function init_plugin_suite_live_search_render_settings_page() {
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row"><?php esc_html_e('Enable Voice Input?', 'init-live-search'); ?></th>
+                    <th colspan="2"><h2 id="styling-suggestions"><?php esc_html_e('Styling & Suggestions', 'init-live-search'); ?></h2></th>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Enqueue default CSS?', 'init-live-search'); ?></th>
                     <td>
                         <label>
-                            <input type="checkbox" name="init_plugin_suite_live_search_settings[enable_voice]" value="1" <?php checked(!isset($options['enable_voice']) || $options['enable_voice']); ?>>
-                            <?php esc_html_e('Enable microphone input using the SpeechRecognition API (if supported)', 'init-live-search'); ?>
+                            <input type="checkbox" name="init_plugin_suite_live_search_settings[enqueue_css]" value="1" <?php checked(!isset($options['enqueue_css']) || $options['enqueue_css']); ?>>
+                            <?php esc_html_e('Load the built-in style.css file on the front-end.', 'init-live-search'); ?>
                         </label>
                     </td>
                 </tr>
@@ -156,7 +175,7 @@ function init_plugin_suite_live_search_render_settings_page() {
         </form>
     </div>
 
-    <h2><?php esc_html_e('Usage Instructions', 'init-live-search'); ?></h2>
+    <h2 id="usage-instructions"><?php esc_html_e('Usage Instructions', 'init-live-search'); ?></h2>
     <div style="background: #f9f9f9; border-left: 4px solid #0073aa; padding: 1em; margin-top: 1em;">
         <p><strong><?php esc_html_e('You can change the theme using one of these two ways:', 'init-live-search'); ?></strong></p>
         <ol>
@@ -193,7 +212,8 @@ function init_plugin_suite_live_search_sanitize_settings($input) {
     $output['enqueue_css'] = !empty($input['enqueue_css']) ? '1' : '0';
     $output['use_cache'] = !empty($input['use_cache']) ? '1' : '0';
     $output['enable_voice'] = !empty($input['enable_voice']) ? '1' : '0';
-    $output['default_utm'] = sanitize_text_field($input['default_utm'] ?? '');
+    $output['max_select_word'] = max(0, min(20, absint($input['max_select_word'] ?? 8)));
+    $output['default_utm'] = esc_url_raw($input['default_utm'] ?? '');
     $output['suggested_keywords'] = sanitize_text_field($input['suggested_keywords'] ?? '');
     return $output;
 }
@@ -208,6 +228,7 @@ add_action('admin_enqueue_scripts', function ($hook_suffix) {
         true
     );
     wp_localize_script('init_plugin_suite_live_search_admin', 'init_plugin_suite_live_search_ajax', [
-        'ajaxurl' => admin_url('admin-ajax.php')
+        'ajaxurl' => admin_url('admin-ajax.php'),
+        'nonce'   => wp_create_nonce('init_live_search_admin_nonce')
     ]);
 });

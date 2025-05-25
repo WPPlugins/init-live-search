@@ -3,7 +3,7 @@
  * Plugin Name: Init Live Search
  * Plugin URI: https://inithtml.com/plugin/init-live-search/
  * Description: A fast, lightweight, and smart live search modal built with Vanilla JS and powered by the WordPress REST API.
- * Version: 1.4.3
+ * Version: 1.5
  * Author: Init HTML
  * Author URI: https://inithtml.com/
  * Text Domain: init-live-search
@@ -18,7 +18,7 @@
 defined('ABSPATH') || exit;
 
 // Main Constants
-define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.4.3');
+define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.5');
 define('INIT_PLUGIN_SUITE_LS_SLUG',           'init-live-search');
 define('INIT_PLUGIN_SUITE_LS_OPTION',         'init_plugin_suite_live_search_settings');
 define('INIT_PLUGIN_SUITE_LS_NAMESPACE',      'initlise/v1');
@@ -81,6 +81,8 @@ add_action('wp_enqueue_scripts', function () {
         'popular'   => __('Show popular posts (if available)', 'init-live-search'),
         'related'   => __('Find posts related to current page title', 'init-live-search'),
         'read'      => __('Show posts you recently read (local only)', 'init-live-search'),
+        'fav'       => __('Show your favorited posts', 'init-live-search'),
+        'fav_clear' => __('Clear all favorite posts', 'init-live-search'),
         'random'    => __('Open a random post', 'init-live-search'),
         'category'  => __('Filter by category', 'init-live-search'),
         'tag'       => __('Filter by tag', 'init-live-search'),
@@ -98,19 +100,20 @@ add_action('wp_enqueue_scripts', function () {
 
     // Final localization
     wp_localize_script('init-plugin-suite-live-search-script', 'InitPluginSuiteLiveSearch', [
-        'api'         => esc_url_raw(rest_url(INIT_PLUGIN_SUITE_LS_NAMESPACE . '/search')),
-        'debounce'    => $debounce,
-        'nonce'       => wp_create_nonce('wp_rest'),
-        'suggested'   => $suggested,
-        'use_cache'     => $use_cache,
-        'enable_voice'  => $enable_voice,
+        'api'                => esc_url_raw(rest_url(INIT_PLUGIN_SUITE_LS_NAMESPACE . '/search')),
+        'debounce'           => $debounce,
+        'nonce'              => wp_create_nonce('wp_rest'),
+        'suggested'          => $suggested,
+        'use_cache'          => $use_cache,
+        'enable_voice'       => $enable_voice,
         'voice_auto_restart' => false,
         'voice_auto_stop'    => true,
-        'enable_slash'  => $enable_slash,
-        'utm'         => isset($options['default_utm']) ? sanitize_text_field($options['default_utm']) : '',
-        'trigger'     => $trigger,
-        'post_id'     => is_singular() ? get_the_ID() : 0,
-        'default_thumb' => INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg',
+        'max_select_word'    => (int) ($options['max_select_word'] ?? 8),
+        'enable_slash'       => $enable_slash,
+        'utm'                => isset($options['default_utm']) ? sanitize_text_field($options['default_utm']) : '',
+        'trigger'            => $trigger,
+        'post_id'            => is_singular() ? get_the_ID() : 0,
+        'default_thumb'      => INIT_PLUGIN_SUITE_LS_ASSETS_URL . 'img/thumbnail.svg',
         'i18n' => [
             'placeholder'           => __('Type to search...', 'init-live-search'),
             'loading'               => __('Loading...', 'init-live-search'),
@@ -118,7 +121,9 @@ add_action('wp_enqueue_scripts', function () {
             'error'                 => __('Error loading results.', 'init-live-search'),
             'all'                   => __('All', 'init-live-search'),
             'cache_cleared'         => __('Cache cleared successfully.', 'init-live-search'),
+            'fav_cleared'           => __('Favorite list has been cleared.', 'init-live-search'),
             'cache_failed'          => __('Failed to clear cache.', 'init-live-search'),
+            'quick_search'          => __('Quick search', 'init-live-search'),
             'supported_commands'    => __('Supported Commands:', 'init-live-search'),
             'popular_not_supported' => __('Popular feature is not supported. Please install Init View Count plugin.', 'init-live-search'),
         ],
@@ -126,8 +131,17 @@ add_action('wp_enqueue_scripts', function () {
     ]);
 });
 
+add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'init_live_search_add_settings_link');
+
+function init_live_search_add_settings_link($links) {
+    $settings_link = '<a href="' . admin_url('options-general.php?page=init-live-search-settings') . '">' . __('Settings', 'init-live-search') . '</a>';
+    array_unshift($links, $settings_link);
+    return $links;
+}
+
 // Includes
 if (is_dir(INIT_PLUGIN_SUITE_LS_INCLUDES_PATH)) {
+    // Load required logic: REST API and settings page
     foreach (['rest-api.php', 'settings-page.php'] as $file) {
         $path = INIT_PLUGIN_SUITE_LS_INCLUDES_PATH . $file;
         if (file_exists($path)) {

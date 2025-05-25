@@ -97,6 +97,7 @@ function init_plugin_suite_live_search_get_results($term, $args = []) {
     } else {
         if (!$term || strlen($term) < 2) return [];
 
+        // Default search mode fallback is 'title' for clean, fast matching
         $search_mode = !empty($args['force_mode'])
             ? $args['force_mode']
             : (!empty($options['search_mode']) ? $options['search_mode'] : 'title');
@@ -181,6 +182,7 @@ function init_plugin_suite_live_search_get_results($term, $args = []) {
         $category_name = ($category && !is_wp_error($category)) ? $category[0]->name : '';
 
         $item = [
+            'id'       => $post_id,
             'title'    => init_plugin_suite_live_search_highlight_keyword(esc_html(get_the_title($post_id)), $keywords),
             'url'      => get_permalink($post_id),
             'type'     => $post_type_name,
@@ -600,7 +602,6 @@ function init_plugin_suite_live_search_related($request) {
     }
 
     $results = init_plugin_suite_live_search_get_results($clean, [
-        'force_mode' => 'title_excerpt',
         'exclude'    => $exclude_id,
         'paged'      => $paged,
     ]);

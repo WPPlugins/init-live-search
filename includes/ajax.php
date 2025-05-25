@@ -1,19 +1,26 @@
 <?php
 // Handle AJAX: Generate suggested keywords from post titles
 
-if ( ! defined( 'ABSPATH' ) ) exit;
+if (!defined('ABSPATH')) exit;
 
 add_action('wp_ajax_init_plugin_suite_live_search_generate_keywords', 'init_plugin_suite_live_search_generate_keywords');
 
 function init_plugin_suite_live_search_generate_keywords() {
+    // Verify user capability
     if (!current_user_can('manage_options')) {
         wp_send_json_error('Unauthorized', 403);
+    }
+
+    // Verify nonce
+    $nonce = isset($_SERVER['HTTP_X_WP_NONCE']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_X_WP_NONCE'])) : '';
+
+    if (!wp_verify_nonce($nonce, 'init_live_search_admin_nonce')) {
+        wp_send_json_error('Invalid nonce', 403);
     }
 
     $options = get_option('init_plugin_suite_live_search_settings', []);
     $post_types = !empty($options['post_types']) ? (array) $options['post_types'] : ['post'];
 
-    // Lấy danh sách ID bài viết đã publish
     $post_ids = get_posts([
         'post_type'           => $post_types,
         'posts_per_page'      => -1,

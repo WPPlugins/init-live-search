@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Init Live Search 1.4\n"
+"Project-Id-Version: Init Live Search 1.5\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -11,6 +11,9 @@ msgstr "Một hộp tìm kiếm hiện đại, nhẹ và thông minh sử dụng
 
 msgid "Init Live Search Settings"
 msgstr "Cài đặt Init Live Search"
+
+msgid "Settings"
+msgstr "Cài đặt"
 
 msgid "Type to search..."
 msgstr "Nhập để tìm kiếm..."
@@ -203,3 +206,33 @@ msgstr "Bật Slash Command?"
 
 msgid "Allow search commands starting with \"/\" such as /recent, /id, /tag, etc."
 msgstr "Cho phép sử dụng các lệnh tìm kiếm bắt đầu bằng dấu \"/\" như /recent, /id, /tag, v.v."
+
+msgid "Max Words to Trigger Highlight Search"
+msgstr "Số từ tối đa để bật tìm kiếm khi bôi đen"
+
+msgid "Set maximum word count allowed to trigger tooltip search on text selection. Set 0 or 1 to disable."
+msgstr "Thiết lập số từ tối đa được phép để hiển thị nút tìm kiếm khi người dùng bôi đen văn bản. Nhập 0 hoặc 1 để tắt chức năng này."
+
+msgid "Quick search"
+msgstr "Tìm kiếm nhanh"
+
+msgid "Show your favorited posts"
+msgstr "Hiển thị các bài đã lưu"
+
+msgid "Favorite list has been cleared."
+msgstr "Danh sách yêu thích đã được xóa."
+
+msgid "Clear all favorite posts"
+msgstr "Xóa tất cả bài viết yêu thích"
+
+msgid "Search Triggers"
+msgstr "Cách kích hoạt tìm kiếm"
+
+msgid "Search Behavior"
+msgstr "Hành vi tìm kiếm"
+
+msgid "Performance & UX"
+msgstr "Hiệu năng & Trải nghiệm người dùng"
+
+msgid "Styling & Suggestions"
+msgstr "Giao diện & Gợi ý từ khóa"
