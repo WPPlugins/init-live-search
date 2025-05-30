@@ -1,4 +1,6 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
 // Generate bi-grams from search term.
 function init_plugin_suite_live_search_generate_bigrams($term) {
     $words = preg_split('/\s+/', $term);
