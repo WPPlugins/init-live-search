@@ -3,7 +3,7 @@
  * Plugin Name: Init Live Search
  * Plugin URI: https://inithtml.com/plugin/init-live-search/
  * Description: A fast, lightweight, and extensible live search modal for WordPress. Built with Vanilla JS and powered by the REST API.
- * Version: 1.6.7
+ * Version: 1.6.8
  * Author: Init HTML
  * Author URI: https://inithtml.com/
  * Text Domain: init-live-search
@@ -18,7 +18,7 @@
 defined('ABSPATH') || exit;
 
 // Main Constants
-define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.6.7');
+define('INIT_PLUGIN_SUITE_LS_VERSION',        '1.6.8');
 define('INIT_PLUGIN_SUITE_LS_SLUG',           'init-live-search');
 define('INIT_PLUGIN_SUITE_LS_OPTION',         'init_plugin_suite_live_search_settings');
 define('INIT_PLUGIN_SUITE_LS_NAMESPACE',      'initlise/v1');
@@ -124,10 +124,11 @@ add_action('wp_enqueue_scripts', function () {
     ];
 
     if (defined('INIT_PLUGIN_SUITE_VIEW_COUNT_VERSION')) {
-        $commands['popular'] = __('Show most viewed posts (all time)', 'init-live-search');
-        $commands['day']     = __('Show most viewed posts today', 'init-live-search');
-        $commands['week']    = __('Show most viewed posts this week', 'init-live-search');
-        $commands['month']   = __('Show most viewed posts this month', 'init-live-search');
+        $commands['popular']  = __('Show most viewed posts (all time)', 'init-live-search');
+        $commands['trending'] = __('Show trending posts right now', 'init-live-search');
+        $commands['day']      = __('Show most viewed posts today', 'init-live-search');
+        $commands['week']     = __('Show most viewed posts this week', 'init-live-search');
+        $commands['month']    = __('Show most viewed posts this month', 'init-live-search');
     }
 
     if (defined('INIT_PLUGIN_SUITE_RP_VERSION')) {
