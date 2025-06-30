@@ -4,7 +4,7 @@ Tags: live search, instant search, woocommerce, rest api, slash command
 Requires at least: 5.2  
 Tested up to: 6.8  
 Requires PHP: 7.4  
-Stable tag: 1.7.5  
+Stable tag: 1.7.6  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -149,6 +149,7 @@ Display a list of related posts (static HTML) based on post title or keyword, op
 - `id`: (optional) the post ID to find related posts for (defaults to current post)  
 - `count`: (optional) number of posts to display (default: `5`)  
 - `keyword`: (optional) override the keyword used for finding related posts  
+- `template`: (optional) layout template to use — `default`, `grid`, `classic`, `compact`, `thumbright`  
 - `css`: `1` (default) or `0` – disable default CSS if you want to fully style it yourself  
 - `schema`: `1` (default) or `0` – disable JSON-LD `ItemList` output for SEO schema  
 
@@ -431,6 +432,16 @@ Yes. It auto-detects the active language when Polylang or WPML is installed. You
    - Visiting a URL with `#search` or `?modal=search&term=your+keyword`
 
 == Changelog ==
+
+= 1.7.6 – June 30, 2025 =
+- Improved `[init_live_search_related_posts]` shortcode:
+  - Added `post_type` parameter to filter related results by one or more post types
+  - Accepts single value (`post_type="post"`) or multiple values (`post_type="post,page,product"`)
+  - Supports any registered post type (e.g. `post`, `product`, `manga`, etc.)
+  - Fully compatible with all templates (`template="..."`) and theme overrides
+- Enhanced internal search logic:
+  - `post_type` now resolved from both `post_type` (string or comma-separated) and `post_types` (array) in `$args`
+  - Ensures accurate filtering for related content across multiple content types
 
 = 1.7.5 – June 26, 2025 =
 - Enhanced `[init_live_search_related_posts]` shortcode
