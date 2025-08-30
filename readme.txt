@@ -4,7 +4,7 @@ Tags: AI search, live search, related posts, slash commands, woocommerce
 Requires at least: 5.2  
 Tested up to: 6.8  
 Requires PHP: 7.4  
-Stable tag: 1.8.2
+Stable tag: 1.8.3
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -349,6 +349,11 @@ Yes. It auto-detects the active language when Polylang or WPML is installed. You
    - Visiting a URL with `#search` or `?modal=search&term=your+keyword`
 
 == Changelog ==
+
+= 1.8.3 – August 30, 2025 =
+- **Fix**: `/coupon` REST endpoint – prevent 500 errors on expired or limited coupons  
+- **Code Quality**: added PHPCS ignores for complex SQL queries (placeholders, interpolated vars, direct queries)  
+- **Stability**: improved parameter checks and reduced false positives from PHPCS  
 
 = 1.8.2 – August 26, 2025 =
 - **AI Related Posts Engine v2**: dual signals (recency + time_gap), smarter diversification (MMR), safer cache versioning

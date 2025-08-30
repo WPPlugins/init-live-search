@@ -44,6 +44,7 @@ function init_plugin_suite_live_search_get_related_ai_ids( $post_id, $limit = 5,
         'post_type'           => $post_type,
         'post_status'         => 'publish',
         'posts_per_page'      => 50,
+        // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in
         'post__not_in'        => [ $post_id ],
         'fields'              => 'ids',
         'orderby'             => 'date',
@@ -58,11 +59,13 @@ function init_plugin_suite_live_search_get_related_ai_ids( $post_id, $limit = 5,
             'post_type'           => $post_type,
             'post_status'         => 'publish',
             'posts_per_page'      => 50,
+            // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in
             'post__not_in'        => [ $post_id ],
             'fields'              => 'ids',
             'orderby'             => 'rand',
             'no_found_rows'       => true,
             'ignore_sticky_posts' => true,
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
             'tax_query'           => [
                 [
                     'taxonomy' => 'category',
@@ -216,11 +219,13 @@ function init_plugin_suite_live_search_get_related_ai_ids( $post_id, $limit = 5,
                 'post_type'           => $post_type,
                 'post_status'         => 'publish',
                 'posts_per_page'      => $limit,
+                // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in
                 'post__not_in'        => [ $post_id ],
                 'fields'              => 'ids',
                 'orderby'             => 'rand',
                 'no_found_rows'       => true,
                 'ignore_sticky_posts' => true,
+                // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
                 'tax_query'           => [
                     [
                         'taxonomy' => 'category',
