@@ -1,1 +1,225 @@
-!function(e){function t({label:e,dashicon:t,onClick:n,className:o=""}){const d=document.createElement("button");if(d.className=`button ${o}`,d.type="button",d.style.display="inline-flex",d.style.alignItems="center",d.style.gap="6px",d.style.marginRight="10px",d.style.marginBottom="10px",d.addEventListener("click",n),t){const e=document.createElement("span");e.className=`dashicons dashicons-${t}`,e.style.lineHeight="1",d.appendChild(e)}return d.appendChild(document.createTextNode(e||"Build Shortcode")),d}e.initShortcodeBuilder=function({shortcode:t,config:n}){const o=e.InitShortcodeBuilder?.i18n||{},d=(e,t)=>o[e]||t;let c=document.getElementById("init-shortcode-modal");c&&c.remove(),c=document.createElement("div"),c.id="init-shortcode-modal",c.style="\n            position:fixed;top:0;left:0;width:100%;height:100%;\n            background:rgba(0,0,0,0.5);z-index:10000;\n            display:flex;align-items:center;justify-content:center;\n        ";const a=document.createElement("div");a.id="init-shortcode-content",a.style="\n            background:#fff;padding:20px;border-radius:4px;\n            max-width:600px;width:100%;position:relative;\n        ";const l=document.createElement("button");l.id="init-shortcode-close-top",l.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24"><path d="m21 21-9-9m0 0L3 3m9 9 9-9m-9 9-9 9" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',l.style="\n            position:absolute;top:10px;right:10px;\n            border:none;background:none;font-size:20px;cursor:pointer;\n        ",a.appendChild(l);const i=document.createElement("h2");i.textContent=n.label,i.style.marginTop="0",a.appendChild(i);const r=document.createElement("table");r.className="form-table";const s=document.createElement("tbody"),p={};for(const[e,t]of Object.entries(n.attributes)){p[e]=t.default||"";const n=document.createElement("tr"),o=document.createElement("th"),d=document.createElement("td");if(o.innerHTML=`<label>${t.label}</label>`,"select"===t.type){const n=document.createElement("select");n.className="regular-text",n.setAttribute("data-key",e),t.options.forEach(e=>{const o=document.createElement("option");o.value=e,o.textContent=e,e===t.default&&(o.selected=!0),n.appendChild(o)}),d.appendChild(n)}else if("checkbox"===t.type){const n=document.createElement("input");n.type="checkbox",n.setAttribute("data-key",e),t.default&&(n.checked=!0),d.appendChild(n),d.append(" "+t.label)}else{const n=document.createElement("input");n.type=t.type,n.className="regular-text",n.value=t.default||"",n.setAttribute("data-key",e),d.appendChild(n)}n.appendChild(o),n.appendChild(d),s.appendChild(n)}r.appendChild(s),a.appendChild(r);const u=document.createElement("label");u.innerHTML=`<strong>${d("shortcode_preview","Shortcode Preview")}:</strong>`;const m=document.createElement("textarea");m.id="shortcode-preview",m.className="widefat",m.rows=3,m.readOnly=!0,m.style.marginTop="4px",a.appendChild(u),a.appendChild(document.createElement("br")),a.appendChild(m);const h=document.createElement("p"),y=document.createElement("button");y.id="copy-shortcode",y.className="button button-primary",y.textContent=d("copy","Copy");const b=document.createElement("button");b.id="close-shortcode",b.className="button",b.textContent=d("close","Close"),h.appendChild(y),h.append(" "),h.appendChild(b),a.appendChild(h),c.appendChild(a),document.body.appendChild(c);const x=()=>c.remove();setTimeout(()=>{c.addEventListener("click",e=>{e.target===c&&x()})},20),l.addEventListener("click",x),b.addEventListener("click",x);const C=()=>{const e=[t];for(const[t,n]of Object.entries(p))!0===n?e.push(`${t}="true"`):""!==n&&!1!==n&&e.push(`${t}="${n}"`);m.value=`[${e.join(" ")}]`};a.querySelectorAll("[data-key]").forEach(e=>{e.addEventListener("input",t=>{const n=e.getAttribute("data-key");"checkbox"===e.type?p[n]=e.checked:p[n]=e.value,C()})}),y.addEventListener("click",()=>{navigator.clipboard.writeText(m.value).then(()=>{const e=d("copy","Copy");y.textContent=d("copied","Copied!"),setTimeout(()=>y.textContent=e,2e3)})}),C()},e.renderShortcodeBuilderButton=t,e.renderShortcodeBuilderPanel=function({title:e,buttons:n}){const o=document.createElement("div");o.style.margin="16px 0",o.style.border="1px solid #ccd0d4",o.style.padding="12px 16px",o.style.borderRadius="4px",o.style.background="#f9f9f9";const d=document.createElement("h2");d.textContent=e,d.style.marginTop="0",d.style.fontSize="16px",d.style.marginBottom="12px",o.appendChild(d);const c=document.createElement("div");return c.style.display="flex",c.style.flexWrap="wrap",c.style.gap="10px",n.forEach(e=>{c.appendChild(t(e))}),o.appendChild(c),o}}(window);
+(function (global) {
+    function initShortcodeBuilder({ shortcode, config }) {
+        const i18n = global.InitShortcodeBuilder?.i18n || {};
+        const t = (key, fallback) => i18n[key] || fallback;
+
+        let modal = document.getElementById('init-shortcode-modal');
+        if (modal) modal.remove(); // always recreate to reset state
+
+        modal = document.createElement('div');
+        modal.id = 'init-shortcode-modal';
+        modal.style = `
+            position:fixed;top:0;left:0;width:100%;height:100%;
+            background:rgba(0,0,0,0.5);z-index:10000;
+            display:flex;align-items:center;justify-content:center;
+        `;
+
+        const content = document.createElement('div');
+        content.id = 'init-shortcode-content';
+        content.style = `
+            background:#fff;padding:20px;border-radius:4px;
+            max-width:600px;width:100%;position:relative;
+        `;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.id = 'init-shortcode-close-top';
+        closeBtn.innerHTML = `<svg width="20" height="20" viewBox="120 -840 720 720" fill="currentColor" aria-hidden="true"><path d="m252.85-230.85-22-22L458-480 230.85-707.15l22-22L480-502l227.15-227.15 22 22L502-480l227.15 227.15-22 22L480-458 252.85-230.85Z"/></svg>`;
+        closeBtn.style = `
+            position:absolute;top:10px;right:10px;
+            border:none;background:none;font-size:20px;cursor:pointer;
+        `;
+        content.appendChild(closeBtn);
+
+        // Title
+        const heading = document.createElement('h2');
+        heading.textContent = config.label;
+        heading.style.marginTop = '0';
+        content.appendChild(heading);
+
+        // Form table
+        const table = document.createElement('table');
+        table.className = 'form-table';
+        const tbody = document.createElement('tbody');
+
+        const state = {};
+
+        for (const [key, attr] of Object.entries(config.attributes)) {
+            state[key] = attr.default || '';
+
+            const tr = document.createElement('tr');
+            const th = document.createElement('th');
+            const td = document.createElement('td');
+
+            th.innerHTML = `<label>${attr.label}</label>`;
+
+            if (attr.type === 'select') {
+                const select = document.createElement('select');
+                select.className = 'regular-text';
+                select.setAttribute('data-key', key);
+                attr.options.forEach(opt => {
+                    const option = document.createElement('option');
+                    option.value = opt;
+                    option.textContent = opt;
+                    if (opt === attr.default) option.selected = true;
+                    select.appendChild(option);
+                });
+                td.appendChild(select);
+            } else if (attr.type === 'checkbox') {
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.setAttribute('data-key', key);
+                if (attr.default) checkbox.checked = true;
+                td.appendChild(checkbox);
+                td.append(' ' + attr.label);
+            } else {
+                const input = document.createElement('input');
+                input.type = attr.type;
+                input.className = 'regular-text';
+                input.value = attr.default || '';
+                input.setAttribute('data-key', key);
+                td.appendChild(input);
+            }
+
+            tr.appendChild(th);
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        }
+
+        table.appendChild(tbody);
+        content.appendChild(table);
+
+        // Preview textarea
+        const previewLabel = document.createElement('label');
+        previewLabel.innerHTML = `<strong>${t('shortcode_preview', 'Shortcode Preview')}:</strong>`;
+        const preview = document.createElement('textarea');
+        preview.id = 'shortcode-preview';
+        preview.className = 'widefat';
+        preview.rows = 3;
+        preview.readOnly = true;
+        preview.style.marginTop = '4px';
+        content.appendChild(previewLabel);
+        content.appendChild(document.createElement('br'));
+        content.appendChild(preview);
+
+        // Buttons
+        const actions = document.createElement('p');
+        const copyBtn = document.createElement('button');
+        copyBtn.id = 'copy-shortcode';
+        copyBtn.className = 'button button-primary';
+        copyBtn.textContent = t('copy', 'Copy');
+
+        const closeBottomBtn = document.createElement('button');
+        closeBottomBtn.id = 'close-shortcode';
+        closeBottomBtn.className = 'button';
+        closeBottomBtn.textContent = t('close', 'Close');
+
+        actions.appendChild(copyBtn);
+        actions.append(' ');
+        actions.appendChild(closeBottomBtn);
+        content.appendChild(actions);
+
+        modal.appendChild(content);
+        document.body.appendChild(modal);
+
+        // Close modal logic
+        const closeModal = () => modal.remove();
+        setTimeout(() => {
+            modal.addEventListener('click', e => {
+                if (e.target === modal) closeModal();
+            });
+        }, 20);
+        closeBtn.addEventListener('click', closeModal);
+        closeBottomBtn.addEventListener('click', closeModal);
+
+        // Live preview
+        const updatePreview = () => {
+            const parts = [shortcode];
+            for (const [key, val] of Object.entries(state)) {
+                if (val === true) {
+                    parts.push(`${key}="true"`);
+                } else if (val !== '' && val !== false) {
+                    parts.push(`${key}="${val}"`);
+                }
+            }
+            preview.value = `[${parts.join(' ')}]`;
+        };
+
+        // Field listeners
+        content.querySelectorAll('[data-key]').forEach(el => {
+            el.addEventListener('input', e => {
+                const key = el.getAttribute('data-key');
+                if (el.type === 'checkbox') {
+                    state[key] = el.checked;
+                } else {
+                    state[key] = el.value;
+                }
+                updatePreview();
+            });
+        });
+
+        // Copy to clipboard
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(preview.value).then(() => {
+                const original = t('copy', 'Copy');
+                copyBtn.textContent = t('copied', 'Copied!');
+                setTimeout(() => (copyBtn.textContent = original), 2000);
+            });
+        });
+
+        updatePreview();
+    }
+
+    function renderShortcodeBuilderButton({ label, dashicon, onClick, className = '' }) {
+        const btn = document.createElement('button');
+        btn.className = `button ${className}`;
+        btn.type = 'button';
+        btn.style.display = 'inline-flex';
+        btn.style.alignItems = 'center';
+        btn.style.gap = '6px';
+        btn.style.marginRight = '10px';
+        btn.style.marginBottom = '10px';
+        btn.addEventListener('click', onClick);
+
+        if (dashicon) {
+            const icon = document.createElement('span');
+            icon.className = `dashicons dashicons-${dashicon}`;
+            icon.style.lineHeight = '1';
+            btn.appendChild(icon);
+        }
+
+        btn.appendChild(document.createTextNode(label || 'Build Shortcode'));
+        return btn;
+    }
+
+    function renderShortcodeBuilderPanel({ title, buttons }) {
+        const panel = document.createElement('div');
+        panel.style.margin = '16px 0';
+        panel.style.border = '1px solid #ccd0d4';
+        panel.style.padding = '12px 16px';
+        panel.style.borderRadius = '4px';
+        panel.style.background = '#f9f9f9';
+
+        const heading = document.createElement('h2');
+        heading.textContent = title;
+        heading.style.marginTop = '0';
+        heading.style.fontSize = '16px';
+        heading.style.marginBottom = '12px';
+        panel.appendChild(heading);
+
+        const btnGroup = document.createElement('div');
+        btnGroup.style.display = 'flex';
+        btnGroup.style.flexWrap = 'wrap';
+        btnGroup.style.gap = '10px';
+
+        buttons.forEach(btn => {
+            btnGroup.appendChild(renderShortcodeBuilderButton(btn));
+        });
+
+        panel.appendChild(btnGroup);
+        return panel;
+    }
+
+    global.initShortcodeBuilder = initShortcodeBuilder;
+    global.renderShortcodeBuilderButton = renderShortcodeBuilderButton;
+    global.renderShortcodeBuilderPanel = renderShortcodeBuilderPanel;
+})(window);

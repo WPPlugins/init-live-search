@@ -1,1 +1,365 @@
-!function(e){"use strict";var t=e.element.createElement,i=e.element.Fragment,n=e.i18n.__,a=e.blocks.registerBlockType,l=e.blockEditor.InspectorControls,o=e.blockEditor.useBlockProps,s=e.components.PanelBody,c=e.components.TextControl,r=e.components.ToggleControl,u=e.components.SelectControl,h=e.serverSideRender;function v(e,t){var i=parseInt(e,10);return isNaN(i)?t:i}function p(){if(!e.data||!e.data.select||!e.data.select("core/editor"))return 0;var t=e.data.select("core/editor").getCurrentPostId();return t||0}a("init-live-search/search-box",{edit:function(e){var a=e.attributes,v=e.setAttributes,p=o();return t(i,{},t(l,{},t(s,{title:n("Search Box Settings","init-live-search"),initialOpen:!0},t(u,{label:n("Type","init-live-search"),value:a.boxType,options:[{label:n("Icon","init-live-search"),value:"icon"},{label:n("Input","init-live-search"),value:"input"}],onChange:function(e){v({boxType:e})}}),"input"===a.boxType&&t(c,{label:n("Placeholder (input mode)","init-live-search"),value:a.placeholder,onChange:function(e){v({placeholder:e})}}),"icon"===a.boxType&&t(c,{label:n("Label (icon mode)","init-live-search"),value:a.label,onChange:function(e){v({label:e})}}),t(c,{label:n("Custom CSS class","init-live-search"),value:a.htmlClass,onChange:function(e){v({htmlClass:e})}}),t(c,{label:n("Element ID","init-live-search"),value:a.htmlId,onChange:function(e){v({htmlId:e})}}),t(c,{label:n("ARIA Label","init-live-search"),value:a.ariaLabel,onChange:function(e){v({ariaLabel:e})}})),t(s,{title:n("Layout","init-live-search"),initialOpen:!1},t(c,{label:n("Width","init-live-search"),value:a.width,placeholder:n("e.g. 320px, 100%, 20rem","init-live-search"),onChange:function(e){v({width:e})}}),t(c,{label:n("Max Width","init-live-search"),value:a.maxWidth,placeholder:n("e.g. 480px","init-live-search"),onChange:function(e){v({maxWidth:e})}}),t(u,{label:n("Align","init-live-search"),value:a.align,options:[{label:n("Default","init-live-search"),value:""},{label:n("Left","init-live-search"),value:"left"},{label:n("Center","init-live-search"),value:"center"},{label:n("Right","init-live-search"),value:"right"}],onChange:function(e){v({align:e})}}),"input"===a.boxType&&t(c,{label:n("Border Radius (input mode)","init-live-search"),value:a.radius,onChange:function(e){v({radius:e})}}),t(c,{label:n("Stroke Width","init-live-search"),value:a.strokeWidth,onChange:function(e){v({strokeWidth:e})}}),"input"===a.boxType&&t(c,{label:n("Input name (input mode)","init-live-search"),value:a.inputName,onChange:function(e){v({inputName:e})}}),"input"===a.boxType&&t(r,{label:n("Show Search Button (input mode)","init-live-search"),checked:!!a.showButton,onChange:function(e){v({showButton:e})}}))),t("div",p,t(h,{block:"init-live-search/search-box",attributes:a})))},save:function(){return null}}),a("init-live-search/related-posts",{edit:function(e){var a=e.attributes,u=e.setAttributes,d=o(),b=Object.assign({},a);return b.postId||(b.postId=p()),t(i,{},t(l,{},t(s,{title:n("Related Posts Settings","init-live-search"),initialOpen:!0},t(c,{label:n("Post ID (0 = current post)","init-live-search"),type:"number",value:a.postId,onChange:function(e){u({postId:v(e,0)})}}),t(c,{label:n("Number of Posts","init-live-search"),type:"number",value:a.count,onChange:function(e){u({count:v(e,5)})}}),t(c,{label:n("Keyword (override)","init-live-search"),value:a.keyword,onChange:function(e){u({keyword:e})}}),t(c,{label:n("Post Type","init-live-search"),value:a.postType,onChange:function(e){u({postType:e})}}),t(c,{label:n("Template","init-live-search"),value:a.template,help:n("default, classic, compact, grid, or thumbright","init-live-search"),onChange:function(e){u({template:e})}}),t(r,{label:n("Load CSS","init-live-search"),checked:!!a.loadCss,onChange:function(e){u({loadCss:e})}}),t(r,{label:n("Output Schema","init-live-search"),checked:!!a.showSchema,onChange:function(e){u({showSchema:e})}}))),t("div",d,t(h,{block:"init-live-search/related-posts",attributes:b})))},save:function(){return null}}),a("init-live-search/related-ai",{edit:function(e){var a=e.attributes,u=e.setAttributes,d=o(),b=Object.assign({},a);return b.postId||(b.postId=p()),t(i,{},t(l,{},t(s,{title:n("AI Related Posts Settings","init-live-search"),initialOpen:!0},t(c,{label:n("Post ID (0 = current post)","init-live-search"),type:"number",value:a.postId,onChange:function(e){u({postId:v(e,0)})}}),t(c,{label:n("Number of Posts","init-live-search"),type:"number",value:a.count,onChange:function(e){u({count:v(e,5)})}}),t(c,{label:n("Post Type","init-live-search"),value:a.postType,onChange:function(e){u({postType:e})}}),t(c,{label:n("Template","init-live-search"),value:a.template,help:n("default, classic, compact, grid, or thumbright","init-live-search"),onChange:function(e){u({template:e})}}),t(r,{label:n("Load CSS","init-live-search"),checked:!!a.loadCss,onChange:function(e){u({loadCss:e})}}),t(r,{label:n("Output Schema","init-live-search"),checked:!!a.showSchema,onChange:function(e){u({showSchema:e})}}))),t("div",d,t(h,{block:"init-live-search/related-ai",attributes:b})))},save:function(){return null}})}(window.wp);
+/**
+ * Init Live Search — Block Editor integration.
+ *
+ * Viết bằng vanilla JS (không JSX, không build step) để deploy trực tiếp lên
+ * SVN của WordPress.org mà không cần Node/webpack. Mỗi block dùng
+ * ServerSideRender để xem trước, và PHP render.php tương ứng (đăng ký qua
+ * "render" trong block.json) để xuất HTML — dùng lại 100% logic shortcode
+ * đã có, không lặp lại code.
+ */
+( function ( wp ) {
+	'use strict';
+
+	var el = wp.element.createElement;
+	var Fragment = wp.element.Fragment;
+	var __ = wp.i18n.__;
+	var registerBlockType = wp.blocks.registerBlockType;
+	var InspectorControls = wp.blockEditor.InspectorControls;
+	var useBlockProps = wp.blockEditor.useBlockProps;
+	var PanelBody = wp.components.PanelBody;
+	var TextControl = wp.components.TextControl;
+	var ToggleControl = wp.components.ToggleControl;
+	var SelectControl = wp.components.SelectControl;
+	var ServerSideRender = wp.serverSideRender;
+
+	function toInt( value, fallback ) {
+		var parsed = parseInt( value, 10 );
+		return isNaN( parsed ) ? fallback : parsed;
+	}
+
+	// Best-effort helper: while editing a post, default the related-posts
+	// preview to the current post so "0 = current post" isn't empty in the
+	// editor canvas. Never overwrites the saved attribute — postId stays 0
+	// unless the user explicitly sets it in the sidebar.
+	function getEditedPostIdForPreview() {
+		if ( ! wp.data || ! wp.data.select || ! wp.data.select( 'core/editor' ) ) {
+			return 0;
+		}
+		var id = wp.data.select( 'core/editor' ).getCurrentPostId();
+		return id ? id : 0;
+	}
+
+	// ---------------------------------------------------------------------
+	// init-live-search/search-box
+	// ---------------------------------------------------------------------
+	registerBlockType( 'init-live-search/search-box', {
+		edit: function ( props ) {
+			var attributes = props.attributes;
+			var setAttributes = props.setAttributes;
+			var blockProps = useBlockProps();
+
+			return el(
+				Fragment,
+				{},
+				el(
+					InspectorControls,
+					{},
+					el(
+						PanelBody,
+						{ title: __( 'Search Box Settings', 'init-live-search' ), initialOpen: true },
+						el( SelectControl, {
+							label: __( 'Type', 'init-live-search' ),
+							value: attributes.boxType,
+							options: [
+								{ label: __( 'Icon', 'init-live-search' ), value: 'icon' },
+								{ label: __( 'Input', 'init-live-search' ), value: 'input' },
+							],
+							onChange: function ( value ) {
+								setAttributes( { boxType: value } );
+							},
+						} ),
+						'input' === attributes.boxType &&
+							el( TextControl, {
+								label: __( 'Placeholder (input mode)', 'init-live-search' ),
+								value: attributes.placeholder,
+								onChange: function ( value ) {
+									setAttributes( { placeholder: value } );
+								},
+							} ),
+						'icon' === attributes.boxType &&
+							el( TextControl, {
+								label: __( 'Label (icon mode)', 'init-live-search' ),
+								value: attributes.label,
+								onChange: function ( value ) {
+									setAttributes( { label: value } );
+								},
+							} ),
+						el( TextControl, {
+							label: __( 'Custom CSS class', 'init-live-search' ),
+							value: attributes.htmlClass,
+							onChange: function ( value ) {
+								setAttributes( { htmlClass: value } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Element ID', 'init-live-search' ),
+							value: attributes.htmlId,
+							onChange: function ( value ) {
+								setAttributes( { htmlId: value } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'ARIA Label', 'init-live-search' ),
+							value: attributes.ariaLabel,
+							onChange: function ( value ) {
+								setAttributes( { ariaLabel: value } );
+							},
+						} )
+					),
+					el(
+						PanelBody,
+						{ title: __( 'Layout', 'init-live-search' ), initialOpen: false },
+						el( TextControl, {
+							label: __( 'Width', 'init-live-search' ),
+							value: attributes.width,
+							placeholder: __( 'e.g. 320px, 100%, 20rem', 'init-live-search' ),
+							onChange: function ( value ) {
+								setAttributes( { width: value } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Max Width', 'init-live-search' ),
+							value: attributes.maxWidth,
+							placeholder: __( 'e.g. 480px', 'init-live-search' ),
+							onChange: function ( value ) {
+								setAttributes( { maxWidth: value } );
+							},
+						} ),
+						el( SelectControl, {
+							label: __( 'Align', 'init-live-search' ),
+							value: attributes.align,
+							options: [
+								{ label: __( 'Default', 'init-live-search' ), value: '' },
+								{ label: __( 'Left', 'init-live-search' ), value: 'left' },
+								{ label: __( 'Center', 'init-live-search' ), value: 'center' },
+								{ label: __( 'Right', 'init-live-search' ), value: 'right' },
+							],
+							onChange: function ( value ) {
+								setAttributes( { align: value } );
+							},
+						} ),
+						'input' === attributes.boxType &&
+							el( TextControl, {
+								label: __( 'Border Radius (input mode)', 'init-live-search' ),
+								value: attributes.radius,
+								onChange: function ( value ) {
+									setAttributes( { radius: value } );
+								},
+							} ),
+						el( TextControl, {
+							label: __( 'Stroke Width', 'init-live-search' ),
+							value: attributes.strokeWidth,
+							onChange: function ( value ) {
+								setAttributes( { strokeWidth: value } );
+							},
+						} ),
+						'input' === attributes.boxType &&
+							el( TextControl, {
+								label: __( 'Input name (input mode)', 'init-live-search' ),
+								value: attributes.inputName,
+								onChange: function ( value ) {
+									setAttributes( { inputName: value } );
+								},
+							} ),
+						'input' === attributes.boxType &&
+							el( ToggleControl, {
+								label: __( 'Show Search Button (input mode)', 'init-live-search' ),
+								checked: !! attributes.showButton,
+								onChange: function ( value ) {
+									setAttributes( { showButton: value } );
+								},
+							} )
+					)
+				),
+				el(
+					'div',
+					blockProps,
+					el( ServerSideRender, {
+						block: 'init-live-search/search-box',
+						attributes: attributes,
+					} )
+				)
+			);
+		},
+		save: function () {
+			return null;
+		},
+	} );
+
+	// ---------------------------------------------------------------------
+	// init-live-search/related-posts
+	// ---------------------------------------------------------------------
+	registerBlockType( 'init-live-search/related-posts', {
+		edit: function ( props ) {
+			var attributes = props.attributes;
+			var setAttributes = props.setAttributes;
+			var blockProps = useBlockProps();
+			var previewAttributes = Object.assign( {}, attributes );
+
+			if ( ! previewAttributes.postId ) {
+				previewAttributes.postId = getEditedPostIdForPreview();
+			}
+
+			return el(
+				Fragment,
+				{},
+				el(
+					InspectorControls,
+					{},
+					el(
+						PanelBody,
+						{ title: __( 'Related Posts Settings', 'init-live-search' ), initialOpen: true },
+						el( TextControl, {
+							label: __( 'Post ID (0 = current post)', 'init-live-search' ),
+							type: 'number',
+							value: attributes.postId,
+							onChange: function ( value ) {
+								setAttributes( { postId: toInt( value, 0 ) } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Number of Posts', 'init-live-search' ),
+							type: 'number',
+							value: attributes.count,
+							onChange: function ( value ) {
+								setAttributes( { count: toInt( value, 5 ) } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Keyword (override)', 'init-live-search' ),
+							value: attributes.keyword,
+							onChange: function ( value ) {
+								setAttributes( { keyword: value } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Post Type', 'init-live-search' ),
+							value: attributes.postType,
+							onChange: function ( value ) {
+								setAttributes( { postType: value } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Template', 'init-live-search' ),
+							value: attributes.template,
+							help: __( 'default, classic, compact, grid, or thumbright', 'init-live-search' ),
+							onChange: function ( value ) {
+								setAttributes( { template: value } );
+							},
+						} ),
+						el( ToggleControl, {
+							label: __( 'Load CSS', 'init-live-search' ),
+							checked: !! attributes.loadCss,
+							onChange: function ( value ) {
+								setAttributes( { loadCss: value } );
+							},
+						} ),
+						el( ToggleControl, {
+							label: __( 'Output Schema', 'init-live-search' ),
+							checked: !! attributes.showSchema,
+							onChange: function ( value ) {
+								setAttributes( { showSchema: value } );
+							},
+						} )
+					)
+				),
+				el(
+					'div',
+					blockProps,
+					el( ServerSideRender, {
+						block: 'init-live-search/related-posts',
+						attributes: previewAttributes,
+					} )
+				)
+			);
+		},
+		save: function () {
+			return null;
+		},
+	} );
+
+	// ---------------------------------------------------------------------
+	// init-live-search/related-ai
+	// ---------------------------------------------------------------------
+	registerBlockType( 'init-live-search/related-ai', {
+		edit: function ( props ) {
+			var attributes = props.attributes;
+			var setAttributes = props.setAttributes;
+			var blockProps = useBlockProps();
+			var previewAttributes = Object.assign( {}, attributes );
+
+			if ( ! previewAttributes.postId ) {
+				previewAttributes.postId = getEditedPostIdForPreview();
+			}
+
+			return el(
+				Fragment,
+				{},
+				el(
+					InspectorControls,
+					{},
+					el(
+						PanelBody,
+						{ title: __( 'AI Related Posts Settings', 'init-live-search' ), initialOpen: true },
+						el( TextControl, {
+							label: __( 'Post ID (0 = current post)', 'init-live-search' ),
+							type: 'number',
+							value: attributes.postId,
+							onChange: function ( value ) {
+								setAttributes( { postId: toInt( value, 0 ) } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Number of Posts', 'init-live-search' ),
+							type: 'number',
+							value: attributes.count,
+							onChange: function ( value ) {
+								setAttributes( { count: toInt( value, 5 ) } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Post Type', 'init-live-search' ),
+							value: attributes.postType,
+							onChange: function ( value ) {
+								setAttributes( { postType: value } );
+							},
+						} ),
+						el( TextControl, {
+							label: __( 'Template', 'init-live-search' ),
+							value: attributes.template,
+							help: __( 'default, classic, compact, grid, or thumbright', 'init-live-search' ),
+							onChange: function ( value ) {
+								setAttributes( { template: value } );
+							},
+						} ),
+						el( ToggleControl, {
+							label: __( 'Load CSS', 'init-live-search' ),
+							checked: !! attributes.loadCss,
+							onChange: function ( value ) {
+								setAttributes( { loadCss: value } );
+							},
+						} ),
+						el( ToggleControl, {
+							label: __( 'Output Schema', 'init-live-search' ),
+							checked: !! attributes.showSchema,
+							onChange: function ( value ) {
+								setAttributes( { showSchema: value } );
+							},
+						} )
+					)
+				),
+				el(
+					'div',
+					blockProps,
+					el( ServerSideRender, {
+						block: 'init-live-search/related-ai',
+						attributes: previewAttributes,
+					} )
+				)
+			);
+		},
+		save: function () {
+			return null;
+		},
+	} );
+} )( window.wp );

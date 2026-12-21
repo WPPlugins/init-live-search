@@ -2,9 +2,9 @@
 Contributors: brokensmile.2103
 Tags: AI search, live search, meilisearch, related posts, woocommerce
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.1
+Stable tag: 2.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -391,6 +391,16 @@ Yes. It auto-detects the active language when Polylang or WPML is installed. You
 
 == Changelog ==
 
+= 2.0.3 – December 21, 2026 =
+- **Changed**: the icons of the search modal now come from one set, **Material Symbols** by Google (Apache License 2.0): search, clear, close, voice search, loading, favorite, cart and trending. Sizes, colors and CSS classes are the same
+- **Changed**: new default thumbnail for posts without a featured image, in the same dark color
+- The search icon of the `[init_live_search]` shortcode and the Search Box block is unchanged, so **Stroke Width** works as before
+- **New**: `licenses/material-symbols.txt` and a Credits section in the readme
+
+= 2.0.2 – October 6, 2026 =
+- **Fixed: Related Posts returned nothing when "Use WordPress Native Search" was enabled** (`[init_live_search_related_posts]`, the Related Posts block, the `/related` slash command and the `get-related-posts` ability). WP_Query only matches the full title, so the only hit was the current post. Related Posts now always use the plugin's own matching (shortened phrase, bigrams, single words), whatever the native search setting
+- **Fixed**: results cached by 2.0.1 are discarded, and an empty Related Posts result is cached for 1 hour at most (not 12)
+
 = 2.0.1 – September 25, 2026 =
 - **Fixed: FULLTEXT search returned no results for queries containing common English words.** With the FULLTEXT index enabled, any query containing an InnoDB stopword ("how", "the", "what", "about"…) — e.g. "how to install" — returned nothing at all, because InnoDB never indexes stopwords and every word was marked as required. Stopwords are no longer required terms, and if nothing remains the search falls back to LIKE; the list is adjustable via `init_plugin_suite_live_search_fulltext_stopwords`
 - **Fixed: infinite scroll re-requested page 1 on every scroll.** The `/search` endpoint ignored the `page` parameter, so "load more" kept receiving the same results. Pagination now works (up to 3 pages, as designed), and "load more" uses the configured Max Results instead of a hard-coded 10
@@ -484,6 +494,10 @@ Yes. It auto-detects the active language when Polylang or WPML is installed. You
 - **Settings Integration**: added full admin setting, sanitization flow, and translation support for the new thumbnail fallback feature
 
 View full changelog (all versions): [Init Live Search – Changelog](https://en.inithtml.com/plugin/init-live-search/)
+
+== Credits ==
+
+- Icons: [Material Symbols](https://fonts.google.com/icons) by Google, Apache License 2.0 (full text in `licenses/material-symbols.txt`)
 
 == License ==
 
